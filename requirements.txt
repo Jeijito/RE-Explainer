@@ -1,0 +1,13 @@
+Django==4.2.0
+psycopg2-binary==2.9.6
+python-decouple==3.8
+tensorflow==2.12.0
+keras==2.12.0
+pandas==2.0.0
+scikit-learn==1.2.0
+numpy==1.23.5
+gunicorn==20.1.0
+whitenoise==6.4.0
+djangorestframework==3.14.0
+django-cors-headers==4.0.0
+pillow==10.0.0

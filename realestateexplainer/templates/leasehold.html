@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Leasehold Estates - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'estates' %}" class="btn-option">← Back to Estates</a>
+    </div>
+    <div class="section">
+        <h2>Leasehold Estates</h2>
+        <p><strong>Leasehold estates</strong> represent a temporary right to occupy and use a property for a specific period of time. The person holding the leasehold (the lessee or tenant) has limited ownership rights compared to a freeholder, and their rights expire at the end of the lease term.</p>
+        
+        <h4 style="margin-top: 25px;">Key Characteristics:</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li><strong>Limited Duration:</strong> The ownership lasts only for the term of the lease (e.g., 1 year, 10 years, 99 years)</li>
+            <li><strong>Conditional Rights:</strong> The lessee must follow the terms of the lease agreement</li>
+            <li><strong>Reversion:</strong> The property reverts to the landlord (lessor) when the lease expires</li>
+            <li><strong>Rent/Consideration:</strong> The lessee typically pays rent or other consideration to the lessor</li>
+        </ul>
+        
+        <h4 style="margin-top: 25px;">Common Examples:</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>Apartment rentals (typically 1-year leases)</li>
+            <li>Long-term ground leases (common in commercial real estate)</li>
+            <li>Hotel room tenancies (often shorter term)</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

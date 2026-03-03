@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Definitions - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 15px;">
+    <a href="{% url 'home' %}" class="btn-option" style="display: inline-block; margin-bottom: 20px;">Back to Menu</a>
+</div>
+
+<header>
+    <div class="container">
+        <h1>Definitions</h1>
+    </div>
+</header>
+
+<div class="container">
+    <div class="section">
+        <input type="text" id="searchInput" class="form-control mb-4" placeholder="Search definitions...">
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'titles' %}'">
+            <h4>Titles</h4>
+            <p>A title is a legal concept that signifies ownership of a property. It encompasses the rights to use, control, and transfer the property.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'deeds' %}'">
+            <h4>Deeds</h4>
+            <p>A deed is a legal document that officially transfers ownership of a property from one party to another, serving as proof of ownership in real estate transactions.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'encumbrances' %}'">
+            <h4>Encumbrances</h4>
+            <p>An encumbrance in real estate is a claim, restriction, or liability attached to a property that can affect its ownership, use, or value.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer; background-color: #f8f9fa; border-left-color: #f39c12;" onclick="window.location.href='{% url 'estates' %}'">
+            <h4>Estates</h4>
+            <p>An estate in real property refers to the degree, quantity, nature, and extent of interest a person has in that property.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer; background-color: #f8f9fa; border-left-color: #3498db;" onclick="window.location.href='{% url 'transfers' %}'">
+            <h4>Acquisitions and Transfers</h4>
+            <p>Methods of acquiring and transferring real property ownership, including deeds, wills, trusts, and other legal mechanisms.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'recording' %}'">
+            <h4>Recording and Acknowledgment</h4>
+            <p>The recording system and acknowledgment requirements that establish priority and evidence of real property ownership and transfers.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

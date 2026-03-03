@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Estate at Will - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'less_than_freehold' %}" class="btn-option">← Back to Less Than Freehold</a>
+    </div>
+    <div class="section">
+        <h2>Estate at Will</h2>
+        <p>Placeholder content for Estate at Will. A tenancy that continues at the pleasure of either the landlord or tenant and can be terminated by either party at any time.</p>
+        
+        <h4 style="margin-top: 25px;">Characteristics</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>No fixed term</li>
+            <li>Either party can terminate</li>
+            <li>Notice may be required</li>
+            <li>Continues until terminated</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

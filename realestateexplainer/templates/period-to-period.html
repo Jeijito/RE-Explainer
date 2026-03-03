@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Period-to-Period Tenancy - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'less_than_freehold' %}" class="btn-option">← Back to Less Than Freehold</a>
+    </div>
+    <div class="section">
+        <h2>Period-to-Period Tenancy</h2>
+        <p>Placeholder content for Period-to-Period Tenancy. A recurring tenancy that continues from period to period (month-to-month or year-to-year) until terminated by proper notice.</p>
+        
+        <h4 style="margin-top: 25px;">Key Features</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>Recurring periods</li>
+            <li>Automatic renewal each period</li>
+            <li>Requires notice to terminate</li>
+            <li>Notice period varies by jurisdiction</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

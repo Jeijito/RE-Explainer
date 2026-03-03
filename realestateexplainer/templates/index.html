@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<header>
+    <div class="container">
+        <h1>Real Estate Explanation</h1>
+        <p>Empowering Californians to understand real estate so they feel confident navigating it.</p>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Navigation Options -->
+    <div class="section text-center">
+        <a href="{% url 'definitions' %}" class="btn-option">Definitions</a>
+        <a href="{% url 'simulator' %}" class="btn-option">Property Value Simulator</a>
+    </div>
+
+    <!-- Most Searched Definitions -->
+    <div class="section">
+        <h2>Most Searched Definitions</h2>
+        
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'titles' %}'">
+            <h4>Titles</h4>
+            <p>A title is a legal concept that signifies ownership of a property. It contains the rights to use, control, and transfer the property.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'deeds' %}'">
+            <h4>Deeds</h4>
+            <p>A deed is a legal document that officially transfers ownership of a property from one party to another, serving as proof of ownership in real estate transactions.</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'encumbrances' %}'">
+            <h4>Encumbrances</h4>
+            <p>An encumbrance in real estate is a claim, restriction, or liability attached to a property that can affect its ownership, use, or value.</p>
+        </div>
+    </div>
+
+    <!-- Property Value Simulation -->
+    <div class="section">
+        <h2>Property Value Simulation</h2>
+        <p>An interactive real estate analysis simulator powered by machine learning that helps users understand how real-world factors can influence local property prices.</p>
+        
+        <h3 style="margin-top: 25px; margin-bottom: 15px;">Most Seen Counties</h3>
+        
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'simulator' %}'">
+            <h4>Los Angeles County</h4>
+            <p>Analyze property values in Los Angeles County</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'simulator' %}'">
+            <h4>Fresno County</h4>
+            <p>Analyze property values in Fresno County</p>
+        </div>
+
+        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'simulator' %}'">
+            <h4>San Joaquin County</h4>
+            <p>Analyze property values in San Joaquin County</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>About</h2>
+        <p>Whether you own a home, are planning to buy one, considering an investment, or renting and wanting to understand your rights, this website was created to make real estate clearer and more accessible. It explains the fundamental principles of real estate and helps you better understand how market conditions influence property values.</p>
+    </div>
+</div>
+{% endblock %}

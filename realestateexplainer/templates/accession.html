@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-acquisitions{% endblock %}
+{% block title %}Accession - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'acquisitions' %}" class="btn-option">← Back to Acquisitions</a>
+    </div>
+    <div class="section">
+        <h2>Accession</h2>
+        <p>Accession is the acquisition of real property through the addition of natural or human-made materials to the property. This includes accretion, alluvion, and avulsion, which are natural processes by which land ownership boundaries shift.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'accretion' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Accretion</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Gradual and imperceptible accumulation of land through natural water processes.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'alluvion' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Alluvion</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Soil and sediment gradually deposited by water, especially rivers and streams.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'avulsion' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Avulsion</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Sudden and visible removal of land by water events such as floods.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

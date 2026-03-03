@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Estate Ownership - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'definitions' %}" class="btn-option">← Back to Definitions</a>
+    </div>
+    <div class="section">
+        <h2>I. Estate Ownership</h2>
+        <p>An estate in real property refers to the degree, quantity, nature, and extent of interest a person has in that property. This section explores the different types of estates you can have in real property.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'definition_of_estate' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Definition of Estate</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Understand what constitutes an estate and how estates are classified.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'freehold' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Freehold Estates</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Explore estates held indefinitely or for the life of the owner.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'less_than_freehold' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Less Than Freehold Estates</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Learn about temporary leasehold estates and possessory rights.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

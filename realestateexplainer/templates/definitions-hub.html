@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Definitions Hub - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'home' %}" class="btn-option">← Back to Menu</a>
+    </div>
+    <div class="section">
+        <h2>Real Estate Definitions</h2>
+        <p>Explore comprehensive information about real estate concepts organized into four main sections following Chapter 2 of real estate law.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <!-- Section I -->
+            <div onclick="window.location.href='{% url 'estates' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>I. Estate Ownership</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Learn about different types of real property ownership interests including freehold and leasehold estates.</p>
+            </div>
+            
+            <!-- Section II -->
+            <div onclick="window.location.href='{% url 'transfers' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>II. Acquisitions and Transfers</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Understand methods of transferring property ownership through deeds, wills, trusts, and other mechanisms.</p>
+            </div>
+            
+            <!-- Section III -->
+            <div onclick="window.location.href='{% url 'title' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>III. Title (Forms of Ownership)</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Explore how title can be held - individually or with others in various forms of co-ownership.</p>
+            </div>
+            
+            <!-- Section IV -->
+            <div onclick="window.location.href='{% url 'recording' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>IV. Recording and Acknowledgment</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Learn about the recording system, priorities, and notarization requirements for real estate documents.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

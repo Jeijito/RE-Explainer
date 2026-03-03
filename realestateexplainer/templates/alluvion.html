@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-acquisitions{% endblock %}
+{% block title %}Alluvion - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'accession' %}" class="btn-option">← Back to Accession</a>
+    </div>
+    <div class="section">
+        <h2>Alluvion</h2>
+        <p>Alluvion (also called alluvium) refers to the soil or land that is gradually deposited by water, particularly by rivers and streams. It represents the accumulation of small particles of earth, sand, and other material that build up over time along water boundaries.</p>
+        
+        <h3 style="margin-top: 30px;">Key Characteristics</h3>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>Result of gradual water deposit and movement</li>
+            <li>Composed of soil, sand, and sediment</li>
+            <li>Typically occurs along rivers and streams</li>
+            <li>Becomes part of adjacent property owner's land</li>
+            <li>Natural boundary expansion process</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

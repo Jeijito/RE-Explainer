@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Life Estate - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'freehold' %}" class="btn-option">← Back to Freehold Estates</a>
+    </div>
+    <div class="section">
+        <h2>Life Estate</h2>
+        <p>A life estate is a freehold estate in land that lasts for the duration of the life of a designated person (life tenant). The life tenant has full ownership rights during their lifetime, but the estate automatically terminates upon their death, at which point the property passes to a designated remainderman or reverts to the grantor.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'rights_of_life_tenant' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Rights of Life Tenant</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Ownership rights and duties of the life tenant.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'future_interests' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Future Interests</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Remainder and reversion interests following the life estate.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-transfers{% endblock %}
+{% block title %}Witnessed Will - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'will_types' %}" class="btn-option">← Back to Types of Wills</a>
+    </div>
+    <div class="section">
+        <h2>Witnessed Will</h2>
+        <p>A witnessed will is the most formal and commonly used type of will. It must be signed by the testator (the person making the will) in front of at least two witnesses, who must also sign the document. A witnessed will provides strong evidence of proper execution and the testator's intent, making it more difficult to challenge and easier to probate.</p>
+        
+        <h4 style="margin-top: 25px;">Requirements for Witnessed Will</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Testator Signature:</strong> The testator must sign the will, or direct someone else to sign on their behalf.</p>
+            <p><strong>Witness Presence:</strong> The testator must sign in the presence of at least two disinterested witnesses (witnesses who do not benefit from the will).</p>
+            <p><strong>Witness Signatures:</strong> Both witnesses must sign the will in the presence of the testator, acknowledging that they saw the testator sign.</p>
+            <p><strong>Formal Document:</strong> The will must be in writing and clearly intended as a testamentary document.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

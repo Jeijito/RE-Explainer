@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-acquisitions{% endblock %}
+{% block title %}Adverse Possession - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'occupancy' %}" class="btn-option">← Back to Occupancy</a>
+    </div>
+    <div class="section">
+        <h2>Adverse Possession</h2>
+        <p>Adverse possession is a method of acquiring title to real property through open, continuous, and hostile possession of another's land for a statutory period (typically 5-21 years depending on state law). The adverse possessor must meet specific requirements: the possession must be actual (physical occupancy), open and notorious (not hidden), exclusive (without the true owner), continuous (without significant interruption), and hostile (without the owner's permission).</p>
+        
+        <h4 style="margin-top: 25px;">Requirements for Adverse Possession</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Actual Possession:</strong> The person must physically occupy or use the property in a way that shows intent to control it.</p>
+            <p><strong>Open and Notorious:</strong> The possession must be visible and obvious, not hidden, so that the true owner should be aware of it.</p>
+            <p><strong>Exclusive Possession:</strong> The adverse possessor must have exclusive control to the exclusion of the true owner and others.</p>
+            <p><strong>Continuous Possession:</strong> The possession must be maintained for the full statutory period without significant interruption.</p>
+            <p><strong>Hostile (Without Permission):</strong> The possession must be without the permission or consent of the true owner.</p>
+            <p><strong>Statutory Period:</strong> The possession must continue for the period specified by state law (typically 5-21 years).</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

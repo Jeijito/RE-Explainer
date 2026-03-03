@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-transfers{% endblock %}
+{% block title %}Types of Wills - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'by_will' %}" class="btn-option">← Back to Transfers by Will</a>
+    </div>
+    <div class="section">
+        <h2>Types of Wills</h2>
+        <p>Wills can take different forms depending on how they are prepared and executed. A witnessed will is the most formal type, executed with proper formalities including testator signature and witness attestation. A holographic will is entirely handwritten by the testator, offering more flexibility but less formal protection. Each type has specific requirements for validity depending on state law.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'witnessed_will' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Witnessed Will</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Formal will with testator signature and witness attestation.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'holographic_will' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Holographic Will</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Will entirely handwritten by testator.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

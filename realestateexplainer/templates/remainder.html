@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Remainder - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'future_interests' %}" class="btn-option">← Back to Future Interests</a>
+    </div>
+    <div class="section">
+        <h2>Remainder Interest</h2>
+        <p>A remainder interest is a future interest in real property that will pass to a designated person (remainderman) after a life estate or other prior estate ends. The remainderman's interest is certain to become possessory (assuming they survive the life tenant), and the property automatically transfers to them upon the death of the life tenant without any action required.</p>
+        
+        <h4 style="margin-top: 25px;">Types of Remainders</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Vested Remainder:</strong> A remainder that is certain to become possessory and is given to an identified person. The remainderman is ascertained, and their interest is not conditioned on any uncertain event.</p>
+            <p><strong>Contingent Remainder:</strong> A remainder interest that is conditioned upon some uncertain event occurring. The remainderman may not be ascertained, or the remainder may be subject to a condition that may or may not occur.</p>
+            <p><strong>Executory Interest:</strong> A remainder-like interest that arises in a third party but differs in that it may follow a defeasible estate or may interrupt an existing estate.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

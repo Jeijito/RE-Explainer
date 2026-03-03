@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Acknowledgment Purpose - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'acknowledgment' %}" class="btn-option">← Back to Acknowledgment</a>
+    </div>
+    <div class="section">
+        <h2>Purpose of Acknowledgment</h2>
+        <p>Acknowledgment of a deed or other real estate document serves several critical purposes. It verifies the identity of the signer, confirms that they executed the document voluntarily and with full knowledge of its contents, and adds authenticity and credibility to the document. Most jurisdictions require deeds to be acknowledged before they can be recorded in the public records.</p>
+        
+        <h4 style="margin-top: 25px;">Key Purposes</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Verifies Identity:</strong> The notary public confirms the identity of the person signing the document by examining official identification.</p>
+            <p><strong>Confirms Voluntary Execution:</strong> Acknowledgment confirms that the signer executed the document voluntarily, without coercion or undue influence.</p>
+            <p><strong>Establishes Knowledge:</strong> The notary verifies that the signer understood the nature and contents of the document being signed.</p>
+            <p><strong>Adds Legal Credibility:</strong> An acknowledged deed is considered authentic and more difficult to challenge regarding the signature or execution.</p>
+            <p><strong>Public Recording Requirement:</strong> Most jurisdictions require deeds to be acknowledged before they can be recorded in the county recorder's office.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

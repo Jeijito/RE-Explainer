@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Transfers by Will - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'transfers' %}" class="btn-option">← Back to Transfers</a>
+    </div>
+    <div class="section">
+        <h2>Transfers by Will</h2>
+        <p>Placeholder content for Transfers by Will. A will is a legal document that directs distribution of property after death. Property is transferred through the probate process.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'will_types' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Types of Wills</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Witnessed, holographic, and other types.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'will_probate' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Probate Process</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Court administration of estate.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Notary Requirements - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'acknowledgment' %}" class="btn-option">← Back to Acknowledgment</a>
+    </div>
+    <div class="section">
+        <h2>Notary Public Requirements</h2>
+        <p>A notary public is an official authorized by the state to authenticate documents, including real estate deeds. Notaries must meet specific professional requirements to ensure they faithfully perform their duties, protect document signers, and maintain the integrity of the public records system.</p>
+        
+        <h4 style="margin-top: 25px;">Notary Requirements</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Notary Commission:</strong> Must be commissioned by the state and obtain an official notary seal bearing the notary's name and commission number.</p>
+            <p><strong>Notary Journal:</strong> Must maintain a journal or record of all notarizations, including the date, document type, signer information, and identification method.</p>
+            <p><strong>Identity Verification:</strong> Must verify the identity of the document signer through official identification (e.g., driver's license, passport).</p>
+            <p><strong>Impartiality:</strong> Cannot be a family member of the signer or have a personal or financial interest in the transaction.</p>
+            <p><strong>State License:</strong> Must hold a valid notary public license issued by the state and adhere to state notary laws.</p>
+            <p><strong>Competence:</strong> Must understand the nature and purpose of acknowledgment and perform the duty correctly and impartially.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

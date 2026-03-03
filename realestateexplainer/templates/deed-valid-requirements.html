@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Deed Valid Requirements - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'by_deed' %}" class="btn-option">← Back to Transfers by Deed</a>
+    </div>
+    <div class="section">
+        <h2>Valid Requirements for a Deed</h2>
+        <p>For a deed to be valid and effectively transfer real property, it must meet certain legal requirements. These requirements ensure that the deed is a legally binding document that properly conveys the grantor's interest to the grantee.</p>
+        
+        <h4 style="margin-top: 25px;">Requirements for a Valid Deed</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Written Document:</strong> The deed must be in writing, though it can be on any durable material.</p>
+            <p><strong>Identify Grantor and Grantee:</strong> The parties must be clearly identified, including their legal names and capacities.</p>
+            <p><strong>Describe the Property:</strong> The property being transferred must be described with sufficient detail to identify it uniquely.</p>
+            <p><strong>Words of Intent:</strong> The deed must include clear language showing intent to convey the property (e.g., "does hereby grant, bargain, and sell").</p>
+            <p><strong>Grantor's Signature:</strong> The grantor must sign the deed, and typically this must be witnessed and notarized for recording.</p>
+            <p><strong>Delivery:</strong> The deed must be actually delivered to the grantee (or their representative) with intent to transfer.
+        </div>
+    </div>
+</div>
+{% endblock %}

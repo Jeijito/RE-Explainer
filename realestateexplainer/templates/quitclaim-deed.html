@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-transfers{% endblock %}
+{% block title %}Quitclaim Deed - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'deed_types' %}" class="btn-option">← Back to Deed Types</a>
+    </div>
+    <div class="section">
+        <h2>Quitclaim Deed</h2>
+        <p>A quitclaim deed is a form of deed in which the grantor makes no warranty as to title or ownership. Instead, the deed simply transfers whatever interest the grantor has in the property, if any. Quitclaim deeds are often used to clear title defects or to transfer property between related parties where title warranties are not expected.</p>
+        
+        <h4 style="margin-top: 25px;">Key Features</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>No Warranty of Title:</strong> The grantor does not warrant that they own the property or have any right to transfer it.</p>
+            <p><strong>Transfers Only Grantor's Interest:</strong> The deed transfers only whatever interest the grantor may have, whether that is full ownership or no interest at all.</p>
+            <p><strong>Title Clearing:</strong> Quitclaim deeds are often used to remove clouds from title, such as when a former owner needs to relinquish any remaining claim to property.</p>
+            <p><strong>Lower Risk for Grantor:</strong> Because no warranties are made, the grantor assumes minimal risk compared to other deed types.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

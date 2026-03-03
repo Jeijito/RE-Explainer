@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Life Estate - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'freehold' %}" class="btn-option">← Back to Freehold Estates</a>
+    </div>
+    <div class="section">
+        <h2>Life Estate</h2>
+        <p>A life estate is an ownership interest in property for the life of a specified person (the life tenant). When that person dies, the property reverts to the original owner or passes to a remainder interest holder.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'life_estate_definition' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Definition</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Concept and characteristics.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'rights_of_life_tenant' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Rights of Life Tenant</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Rights and responsibilities.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'future_interests' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Future Interests</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Reversion and remainder interests.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-transfers{% endblock %}
+{% block title %}Revocable Living Trust - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'transfers' %}" class="btn-option">← Back to Transfers</a>
+    </div>
+    <div class="section">
+        <h2>Revocable Living Trust</h2>
+        <p>Placeholder content for Revocable Living Trust. A trust is a non-probate method of transferring property. Property is transferred to the trustee during the grantor's lifetime for management and eventual distribution.</p>
+        
+        <h4 style="margin-top: 25px;">Benefits</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>Avoids probate</li>
+            <li>Privacy of transfers</li>
+            <li>Grantor retains control</li>
+            <li>Can be revoked or amended</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

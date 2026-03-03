@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Joint Tenancy - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'title' %}" class="btn-option">← Back to Title</a>
+    </div>
+    <div class="section">
+        <h2>Joint Tenancy</h2>
+        <p>Placeholder content for Joint Tenancy. Joint tenants hold title with survivorship rights (TTIP). When one joint tenant dies, their interest automatically passes to the surviving joint tenant(s).</p>
+        
+        <h4 style="margin-top: 25px;">TTIP - Four Unities</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>Time: All acquired at same time</li>
+            <li>Title: From same document</li>
+            <li>Interest: Same size interests</li>
+            <li>Possession: Right to entire property</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

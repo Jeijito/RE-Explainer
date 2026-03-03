@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Community Property - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'title' %}" class="btn-option">← Back to Title</a>
+    </div>
+    <div class="section">
+        <h2>Community Property</h2>
+        <p>Placeholder content for Community Property. In community property states, property acquired during marriage by either spouse is presumed to be owned 50-50 by both spouses, regardless of who earned it.</p>
+        
+        <h4 style="margin-top: 25px;">Key Rules</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>50-50 ownership</li>
+            <li>Both spouses must sign for transfer</li>
+            <li>Separate property remains individual</li>
+            <li>Available only in specific states</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

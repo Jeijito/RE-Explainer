@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Fee Simple Absolute - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'estates_in_fee' %}" class="btn-option">← Back to Estates in Fee</a>
+    </div>
+    <div class="section">
+        <h2>Fee Simple Absolute</h2>
+        <p>Fee simple absolute is the highest and most complete form of freehold estate ownership in real property. The owner has unlimited duration of ownership, can freely transfer or sell the property, and can devise it to heirs. There are no conditions, restrictions, or limitations attached to the estate, making it the most desirable form of real property ownership.</p>
+        
+        <h4 style="margin-top: 25px;">Key Characteristics</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Indefinite Duration:</strong> The estate continues for an indefinite period, not limited by the life of any person or any other event.</p>
+            <p><strong>Freely Transferable:</strong> The owner can sell, give away, lease, or otherwise transfer the property to any person.</p>
+            <p><strong>Inheritable:</strong> Upon the owner's death without a will, the property passes to the owner's heirs according to the laws of succession.</p>
+            <p><strong>No Conditions or Limitations:</strong> The ownership is not subject to any conditions or restrictions; the owner has complete control and unfettered rights.</p>
+            <p><strong>Right to Exclude Others:</strong> The owner has the exclusive right to possess and use the property and to exclude all others from it.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

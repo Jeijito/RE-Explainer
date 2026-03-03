@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Freehold Estates - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'estates' %}" class="btn-option">← Back to Estate Ownership</a>
+    </div>
+    <div class="section">
+        <h2>Freehold Estates</h2>
+        <p>Freehold estates represent the highest forms of ownership interest in real property. An owner of a freehold estate has indefinite rights of possession and use, and can pass the property to heirs or dispose of it freely.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'estates_in_fee' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Estates in Fee</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Perpetual ownership that can pass to heirs.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'life_estate' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Life Estate</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Ownership for the life of a person.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

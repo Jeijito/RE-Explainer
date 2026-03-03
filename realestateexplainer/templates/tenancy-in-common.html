@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Tenancy in Common - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'title' %}" class="btn-option">← Back to Title</a>
+    </div>
+    <div class="section">
+        <h2>Tenancy in Common</h2>
+        <p>Placeholder content for Tenancy in Common. Multiple persons hold title to the same property, each with a separate ownership interest. Each tenant has the right to possess the entire property but can partition or transfer their interest independently.</p>
+        
+        <h4 style="margin-top: 25px;">Characteristics</h4>
+        <ul style="margin-left: 20px; line-height: 1.8;">
+            <li>No right of survivorship</li>
+            <li>Equal or unequal interests</li>
+            <li>Can be partitioned</li>
+            <li>Interest can be transferred or willed</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

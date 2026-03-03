@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Fee Simple Defeasible - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'estates_in_fee' %}" class="btn-option">← Back to Estates in Fee</a>
+    </div>
+    <div class="section">
+        <h2>Fee Simple Defeasible</h2>
+        <p>A fee simple defeasible is a fee simple estate that is subject to a condition or restriction. If the condition is violated or the restriction is breached, the estate may be terminated and the property reverts to the grantor or passes to a third party. There are three main types of fee simple defeasible estates based on the type of condition attached.</p>
+        
+        <h3 style="margin-top: 30px;">Types of Fee Simple Defeasible</h3>
+        
+        <h4 style="margin-top: 20px;">Determinable</h4>
+        <p>Estate that automatically terminates when a specified condition occurs. No action by the grantor is required; the estate ends by its own terms.</p>
+        
+        <h4 style="margin-top: 20px;">Subject to Condition Subsequent</h4>
+        <p>Estate continues indefinitely unless a condition is breached. If violated, the grantor may re-enter and reclaim the property, but must take action to do so.</p>
+        
+        <h4 style="margin-top: 20px;">Executory Limitation</h4>
+        <p>Estate passes to a third party (not the grantor) upon condition violation. The property automatically transfers to the designated party without action by the grantor.</p>
+    </div>
+</div>
+{% endblock %}

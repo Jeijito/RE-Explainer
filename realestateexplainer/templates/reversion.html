@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Reversion - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'future_interests' %}" class="btn-option">← Back to Future Interests</a>
+    </div>
+    <div class="section">
+        <h2>Reversion</h2>
+        <p>A reversion interest is a future interest in real property that passes back to the original grantor (or their heirs) after a life estate or other limited estate ends. When an owner transfers a life estate to someone else, the owner automatically retains a reversion interest. The property will automatically return to the grantor upon the death of the life tenant.</p>
+        
+        <h4 style="margin-top: 25px;">Key Characteristics</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Retained by Grantor:</strong> A reversion interest is automatically retained by the grantor without needing to be explicitly stated in the deed or will.</p>
+            <p><strong>Future Interest:</strong> It is a present interest in property that will become possessory in the future, when the life estate terminates.</p>
+            <p><strong>Automatic Return:</strong> The property automatically reverts to the grantor (or their estate) upon the death of the life tenant, without any action required.</p>
+            <p><strong>Inheritable:</strong> If the grantor dies before the life tenant, the reversion interest passes to the grantor's heirs or devisees.</p>
+            <p><strong>Certain to Vest:</strong> A reversion interest is always vested and certain to become possessory (assuming the grantor or their heirs survive the life tenant).</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

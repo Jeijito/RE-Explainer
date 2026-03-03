@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Deed Key Parties - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'by_deed' %}" class="btn-option">← Back to Transfers by Deed</a>
+    </div>
+    <div class="section">
+        <h2>Key Parties to a Deed</h2>
+        <p>A deed involves several key parties: the grantor (the person transferring the property), the grantee (the person receiving the property), and typically a notary public (who authenticates signatures on the deed). Understanding the roles and responsibilities of each party is essential for proper execution of real property transfers.</p>
+        
+        <h4 style="margin-top: 25px;">Key Parties</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Grantor:</strong> The person who currently owns the property and is transferring it to another party. The grantor must have the legal capacity to transfer the property and must do so voluntarily.</p>
+            <p><strong>Grantee:</strong> The person receiving the property from the grantor. The grantee takes title to the property as specified in the deed.</p>
+            <p><strong>Notary Public:</strong> An authorized official who authenticates the grantor's and witnesses' signatures on the deed, certifying that the parties signed the document voluntarily and with full knowledge of its contents.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

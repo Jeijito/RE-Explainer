@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Deed Delivery - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'by_deed' %}" class="btn-option">← Back to Transfers by Deed</a>
+    </div>
+    <div class="section">
+        <h2>Delivery of Deed</h2>
+        <p>Delivery is essential to the valid transfer of real property. A deed must be delivered with the intent that it become effective and final. Delivery is the final crucial step that completes the transfer of title from the grantor to the grantee.</p>
+        
+        <h4 style="margin-top: 25px;">Types of Delivery</h4>
+        <div style="line-height: 1.8; font-size: 0.95em;">
+            <p><strong>Manual Delivery:</strong> Direct transfer of the physical deed document to the grantee or their authorized representative.</p>
+            <p><strong>Constructive Delivery:</strong> Symbolic delivery where the grantor indicates intent to transfer through words or actions without physically handing over the document (e.g., handing over keys to real property).</p>
+            <p><strong>Conditional Delivery:</strong> Delivery subject to the occurrence of a condition, where transfer of title is conditioned upon some future event or circumstance.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

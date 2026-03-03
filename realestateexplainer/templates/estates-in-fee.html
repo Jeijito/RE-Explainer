@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-estates{% endblock %}
+{% block title %}Estates in Fee - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'freehold' %}" class="btn-option">← Back to Freehold Estates</a>
+    </div>
+    <div class="section">
+        <h2>Estates in Fee</h2>
+        <p>Estates in fee are freehold estates that are inheritable, meaning they pass to the heirs of the estate owner upon death. Fee simple estates are the highest and most complete form of real property ownership, and may be further categorized as fee simple absolute or fee simple defeasible depending on whether conditions or limitations attach to the ownership.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'fee_simple_absolute' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Fee Simple Absolute</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">The highest form of real property ownership.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'fee_simple_defeasible' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Fee Simple Defeasible</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Ownership subject to conditions.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

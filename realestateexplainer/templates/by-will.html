@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-transfers{% endblock %}
+{% block title %}Transfers by Will - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="padding-top: 15px;">
+        <a href="{% url 'transfers' %}" class="btn-option">← Back to Transfers</a>
+    </div>
+    <div class="section">
+        <h2>Transfers by Will</h2>
+        <p>Transfer of property through a will occurs through testamentary disposition, where a person designates who will receive their real property upon death. The will must be probated (approved by court) before property is transferred, and the recipient must comply with any conditions or requirements specified.</p>
+        
+        <div style="margin-top: 30px; display: grid; gap: 20px;">
+            <div onclick="window.location.href='{% url 'will_types' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Types of Wills</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Witnessed wills, holographic wills, and other will types.</p>
+            </div>
+            
+            <div onclick="window.location.href='{% url 'will_probate' %}'" class="definition-item" style="cursor: pointer;">
+                <strong>Will and Probate</strong>
+                <p style="margin: 10px 0 0 0; font-size: 0.95em; color: #555;">Court process for validating and executing wills.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
