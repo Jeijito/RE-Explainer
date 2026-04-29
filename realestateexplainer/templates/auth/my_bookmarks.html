@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookmarks - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<header>
+    <div class="container">
+        <h1>My Bookmarks</h1>
+        <p>Topics you've saved for later reference</p>
+    </div>
+</header>
+
+<div class="container">
+    <div class="section">
+        <div class="bookmarks-container">
+            <div class="bookmarks-header">
+                <h2>Saved Topics</h2>
+                <p class="text-muted">You have bookmarked <strong>{{ bookmarks.count }}</strong> topic{{ bookmarks.count|pluralize }}</p>
+            </div>
+
+            {% if bookmarks %}
+                <div class="bookmarks-list">
+                    {% for bookmark in bookmarks %}
+                        <div class="bookmark-item" onclick="window.location.href='{% url 'container_detail' slug=bookmark.topic_slug %}'">
+                            <div class="bookmark-content">
+                                <h4>{{ bookmark.topic_title }}</h4>
+                                {% if bookmark.category %}
+                                    <span class="badge bg-info">{{ bookmark.category }}</span>
+                                {% endif %}
+                                <small class="text-muted">Bookmarked: {{ bookmark.bookmarked_at|date:"M d, Y" }}</small>
+                            </div>
+                            <div class="bookmark-actions" onclick="event.stopPropagation()">
+                                <button class="btn btn-sm btn-outline-danger delete-bookmark-btn" data-bookmark-id="{{ bookmark.id }}" type="button" style="pointer-events: auto;">Remove</button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h3>No Bookmarks Yet</h3>
+                    <p>Bookmark topics while learning to save them for later reference.</p>
+                    <a href="{% url 'definitions' %}" class="btn-option">Start Learning</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .bookmarks-container {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .bookmarks-header {
+        margin-bottom: 30px;
+        border-bottom: 2px solid #27ae60;
+        padding-bottom: 15px;
+    }
+
+    .bookmarks-header h2 {
+        font-size: 1.8rem;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .bookmarks-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .bookmark-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 20px;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .bookmark-item:hover {
+        background-color: #f8f9fa;
+        border-color: #27ae60;
+        box-shadow: 0 2px 8px rgba(39, 174, 96, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .bookmark-content {
+        flex: 1;
+    }
+
+    .bookmark-content h4 {
+        color: #2c3e50;
+        margin-bottom: 8px;
+        font-weight: 600;
+    }
+
+    .badge {
+        margin-right: 8px;
+    }
+
+    .bookmark-actions {
+        flex-shrink: 0;
+        margin-left: 20px;
+        display: flex;
+        gap: 10px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .empty-state h3 {
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .empty-state p {
+        color: #666;
+        margin-bottom: 20px;
+    }
+
+    .btn {
+        padding: 6px 12px;
+        font-size: 0.85rem;
+    }
+
+    @media (max-width: 768px) {
+        .bookmark-item {
+            flex-direction: column;
+        }
+
+        .bookmark-actions {
+            margin-left: 0;
+            margin-top: 15px;
+            width: 100%;
+            flex-direction: column;
+        }
+
+        .bookmark-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<!-- Custom Delete Confirmation Alert -->
+<div id="deleteConfirmAlert" class="custom-alert-overlay" style="display: none;">
+    <div class="custom-alert-box">
+        <div class="custom-alert-header">
+            <h5>Remove Bookmark</h5>
+        </div>
+        <div class="custom-alert-body">
+            <p>Are you sure you want to remove this bookmark?</p>
+            <p class="text-muted small">This action will remove the topic from your bookmarks.</p>
+        </div>
+        <div class="custom-alert-footer">
+            <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Remove Bookmark</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    let pendingDeleteBookmarkId = null;
+    let pendingDeleteBookmarkItem = null;
+    
+    const alertOverlay = document.getElementById('deleteConfirmAlert');
+    const cancelBtn = document.getElementById('cancelDeleteBtn');
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+
+    // Show custom alert
+    function showDeleteAlert(bookmarkId, bookmarkItem) {
+        pendingDeleteBookmarkId = bookmarkId;
+        pendingDeleteBookmarkItem = bookmarkItem;
+        alertOverlay.style.display = 'flex';
+    }
+
+    // Hide custom alert
+    function hideDeleteAlert() {
+        alertOverlay.style.display = 'none';
+        pendingDeleteBookmarkId = null;
+        pendingDeleteBookmarkItem = null;
+    }
+
+    // Cancel button
+    cancelBtn.addEventListener('click', hideDeleteAlert);
+
+    // Click outside the alert to close
+    alertOverlay.addEventListener('click', function(e) {
+        if (e.target === alertOverlay) {
+            hideDeleteAlert();
+        }
+    });
+
+    // Confirm delete button
+    confirmBtn.addEventListener('click', function() {
+        if (pendingDeleteBookmarkId) {
+            fetch(`/bookmark/${pendingDeleteBookmarkId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    if (pendingDeleteBookmarkItem) {
+                        pendingDeleteBookmarkItem.style.animation = 'slideOut 0.3s ease-out forwards';
+                        setTimeout(() => {
+                            pendingDeleteBookmarkItem.remove();
+                            hideDeleteAlert();
+                            // Reload page if no more bookmarks
+                            if (document.querySelectorAll('.bookmark-item').length === 0) {
+                                location.reload();
+                            }
+                        }, 300);
+                    }
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to remove bookmark'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to remove bookmark');
+                hideDeleteAlert();
+            });
+        }
+    });
+
+    // Setup delete button handlers
+    function setupDeleteButtons() {
+        const deleteButtons = document.querySelectorAll('.delete-bookmark-btn');
+        deleteButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const bookmarkId = this.dataset.bookmarkId;
+                const bookmarkItem = this.closest('.bookmark-item');
+                showDeleteAlert(bookmarkId, bookmarkItem);
+            });
+        });
+    }
+
+    // Setup buttons when page loads
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupDeleteButtons);
+    } else {
+        setupDeleteButtons();
+    }
+</script>
+
+<style>
+    .custom-alert-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+
+    .custom-alert-box {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        min-width: 350px;
+        max-width: 500px;
+        overflow: hidden;
+    }
+
+    .custom-alert-header {
+        background-color: #dc3545;
+        color: white;
+        padding: 16px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .custom-alert-header h5 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .custom-alert-body {
+        padding: 20px;
+    }
+
+    .custom-alert-body p {
+        margin: 0 0 10px 0;
+    }
+
+    .custom-alert-body p:last-child {
+        margin-bottom: 0;
+    }
+
+    .custom-alert-footer {
+        padding: 16px;
+        border-top: 1px solid #e9ecef;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .custom-alert-footer .btn {
+        padding: 6px 16px;
+        border-radius: 4px;
+    }
+
+    @keyframes slideOut {
+        from {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateX(100%);
+        }
+    }
+</style>
+{% endblock %}

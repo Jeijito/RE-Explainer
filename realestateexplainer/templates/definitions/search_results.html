@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load definition_filters %}
+
+{% block title %}Search Results - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<header>
+    <div class="container">
+        <h1>Search Topics</h1>
+        <p>Find real estate topics and concepts</p>
+    </div>
+</header>
+
+<div class="container">
+    <div class="section">
+        <div class="search-container">
+            <!-- Search Form -->
+            <div class="search-form-wrapper mb-4">
+                <form method="GET" class="search-form">
+                    <div class="input-group">
+                        {{ form.query }}
+                        <button class="btn btn-success" type="submit">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results -->
+            {% if query %}
+                {% if results %}
+                    <div class="results-info">
+                        <h3>Found <strong>{{ result_count }}</strong> result{{ result_count|pluralize }} for "<strong>{{ query }}</strong>"</h3>
+                    </div>
+
+                    <div class="results-list">
+                        {% for container in results %}
+                            <div class="definition-card">
+                                <h4>
+                                    <a href="{% url 'container_detail' slug=container.slug %}">{{ container.title }}</a>
+                                </h4>
+                                <div class="definition-meta">
+                                    <span class="badge bg-secondary">{{ container.sub_containers.count }} topics</span>
+                                    <a href="{% url 'container_detail' slug=container.slug %}" class="btn-option btn-sm">View</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <h3>No results found</h3>
+                        <p>We couldn't find any topics matching "<strong>{{ query }}</strong>"</p>
+                        <p>Try different search terms or <a href="{% url 'definitions' %}">browse all topics</a></p>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-search">
+                    <h3>Start Searching</h3>
+                    <p>Enter a topic name above to search through our real estate topics database.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .search-container {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .search-form-wrapper {
+        margin-bottom: 30px;
+    }
+
+    .search-form .input-group {
+        gap: 10px;
+    }
+
+    .search-form .form-control {
+        padding: 10px 15px;
+        font-size: 1rem;
+        border: 2px solid #e9ecef;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .search-form .form-control:focus {
+        border-color: #27ae60;
+        box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.1);
+    }
+
+    .search-form .btn {
+        padding: 10px 25px;
+        font-weight: 600;
+    }
+
+    .results-info {
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #27ae60;
+    }
+
+    .results-info h3 {
+        color: #2c3e50;
+        font-size: 1.3rem;
+    }
+
+    .results-list {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .definition-card {
+        padding: 20px;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .definition-card:hover {
+        border-color: #27ae60;
+        box-shadow: 0 4px 15px rgba(39, 174, 96, 0.1);
+    }
+
+    .definition-card h4 {
+        margin-bottom: 10px;
+        color: #2c3e50;
+    }
+
+    .definition-card h4 a {
+        color: #27ae60;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .definition-card h4 a:hover {
+        text-decoration: underline;
+    }
+
+    .definition-content {
+        color: #555;
+        margin-bottom: 12px;
+        line-height: 1.6;
+    }
+
+    .definition-meta {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .no-results, .empty-search {
+        text-align: center;
+        padding: 60px 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .no-results h3, .empty-search h3 {
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .no-results p, .empty-search p {
+        color: #666;
+        margin-bottom: 15px;
+    }
+
+    .no-results a {
+        color: #27ae60;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .no-results a:hover {
+        text-decoration: underline;
+    }
+
+    @media (max-width: 768px) {
+        .search-form .input-group {
+            flex-direction: column;
+        }
+
+        .search-form .form-control,
+        .search-form .btn {
+            width: 100%;
+        }
+
+        .definition-meta {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .definition-meta .btn-sm {
+            width: 100%;
+            display: block;
+        }
+    }
+</style>
+{% endblock %}

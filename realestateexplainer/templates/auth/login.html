@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<header>
+    <div class="container">
+        <h1>Welcome Back</h1>
+        <p>Log in to your account and continue learning</p>
+    </div>
+</header>
+
+<div class="container">
+    <div class="section">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2>Login</h2>
+                <p class="text-muted">Enter your credentials to access your account</p>
+
+                <form method="POST" class="auth-form">
+                    {% csrf_token %}
+                    {{ form.referrer }}
+
+                    <div class="form-group mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Username or Email</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                        {{ form.password }}
+                        {% if form.password.errors %}
+                            <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <div class="form-check">
+                            {{ form.remember_me }}
+                            <label class="form-check-label" for="{{ form.remember_me.id_for_label }}">
+                                Keep me logged in for 30 days
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-option w-100" style="display: block; text-align: center;">Login</button>
+                </form>
+
+                <p class="text-center mt-4">
+                    Don't have an account? <a href="{% url 'register' %}" class="link-primary">Sign up here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .auth-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 500px;
+        padding: 40px 20px;
+    }
+
+    .auth-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        padding: 40px;
+        width: 100%;
+        max-width: 450px;
+    }
+
+    .auth-card h2 {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+        color: #2c3e50;
+    }
+
+    .auth-form input {
+        margin-bottom: 5px;
+    }
+
+    .form-check-label {
+        margin-left: 5px;
+        cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+        .auth-card {
+            padding: 30px 20px;
+        }
+    }
+</style>
+{% endblock %}

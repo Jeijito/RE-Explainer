@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Definitions - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1><i class="fas fa-book"></i> Manage Definitions</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'admin_definition_create' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> New Definition
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter by Container -->
+    <div class="mb-3">
+        <form method="get" class="form-inline">
+            <label for="containerFilter" class="me-2">Filter by Container:</label>
+            <select id="containerFilter" name="container" class="form-select" onchange="this.form.submit()">
+                <option value="">All Containers</option>
+                {% for container in containers %}
+                    <option value="{{ container.id }}" {% if selected_container|stringformat:"s" == container.id|stringformat:"s" %}selected{% endif %}>
+                        {{ container.title }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    {% if definitions %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Title</th>
+                        <th>Container</th>
+                        <th>Category</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for definition in definitions %}
+                        <tr>
+                            <td><strong>{{ definition.container.title if definition.container else 'Undefined' }}</strong></td>
+                            <td>
+                                {% if definition.container %}
+                                    <span class="badge bg-secondary">{{ definition.container.title }}</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">No Container</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-info">
+                                    {% if definition.category == 'title' %}Title & Ownership
+                                    {% elif definition.category == 'encumbrance' %}Encumbrances
+                                    {% elif definition.category == 'lease' %}Leases
+                                    {% elif definition.category == 'legal' %}Legal Concepts
+                                    {% elif definition.category == 'valuation' %}Valuation
+                                    {% else %}{{ definition.category }}{% endif %}
+                                </span>
+                            </td>
+                            <td>{{ definition.created_at|date:"M d, Y" }}</td>
+                            <td>
+                                <a href="{% url 'admin_definition_edit' definition.id %}" class="btn btn-sm btn-outline-warning">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <a href="{% url 'admin_definition_delete' definition.id %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <i class="fas fa-info-circle"></i> No definitions found. 
+            <a href="{% url 'admin_definition_create' %}" class="alert-link">Create your first definition</a>
+        </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

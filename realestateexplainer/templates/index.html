@@ -3,7 +3,7 @@
 {% block title %}Home - Real Estate Explainer{% endblock %}
 
 {% block content %}
-<header>
+<header class="hero">
     <div class="container">
         <h1>Real Estate Explanation</h1>
         <p>Empowering Californians to understand real estate so they feel confident navigating it.</p>
@@ -11,29 +11,22 @@
 </header>
 
 <div class="container">
-    <!-- Navigation Options -->
-    <div class="section text-center">
-        <a href="{% url 'definitions' %}" class="btn-option">Definitions</a>
-        <a href="{% url 'simulator' %}" class="btn-option">Property Value Simulator</a>
-    </div>
-
-    <!-- Most Searched Definitions -->
+    <!-- Most Seen Sub-Containers -->
     <div class="section">
-        <h2>Most Searched Definitions</h2>
+        <h2>Most seen topics</h2>
         
-        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'titles' %}'">
-            <h4>Titles</h4>
-            <p>A title is a legal concept that signifies ownership of a property. It contains the rights to use, control, and transfer the property.</p>
+        {% for container in featured_containers %}
+        <div class="definition-item" style="cursor: pointer; border-left: 4px solid {% if container.display_color == 'warning' %}#ffc107{% elif container.display_color == 'success' %}#198754{% elif container.display_color == 'danger' %}#dc3545{% elif container.display_color == 'primary' %}#0d6efd{% elif container.display_color == 'info' %}#0dcaf0{% elif container.display_color == 'rose' %}#e91e63{% elif container.display_color == 'maroon' %}#c41e3a{% elif container.display_color == 'secondary' %}#6c757d{% elif container.display_color == 'light' %}#f8f9fa{% elif container.display_color == 'dark' %}#212529{% elif container.display_color == 'pink' %}#ff1493{% elif container.display_color == 'indigo' %}#6366f1{% elif container.display_color == 'purple' %}#a78bfa{% elif container.display_color == 'orange' %}#fd7e14{% elif container.display_color == 'lime' %}#32cd32{% elif container.display_color == 'teal' %}#20c997{% elif container.display_color == 'cyan' %}#17a2b8{% elif container.display_color == 'navy' %}#001f3f{% elif container.display_color == 'olive' %}#808000{% elif container.display_color == 'brown' %}#8b4513{% endif %};" onclick="window.location.href='{% url 'container_detail' slug=container.slug %}'">
+            <h4>{{ container.title }}</h4>
+            {% if container.parent %}
+                <p style="font-size: 0.9em; color: #666; margin-bottom: 5px;">From: {{ container.parent.title }}</p>
+            {% endif %}
+            <p>{{ container.description }}</p>
         </div>
-
-        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'deeds' %}'">
-            <h4>Deeds</h4>
-            <p>A deed is a legal document that officially transfers ownership of a property from one party to another, serving as proof of ownership in real estate transactions.</p>
-        </div>
-
-        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'encumbrances' %}'">
-            <h4>Encumbrances</h4>
-            <p>An encumbrance in real estate is a claim, restriction, or liability attached to a property that can affect its ownership, use, or value.</p>
+        {% endfor %}
+        
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="{% url 'definitions' %}" class="btn btn-primary">Explore All Topics</a>
         </div>
     </div>
 
@@ -42,21 +35,17 @@
         <h2>Property Value Simulation</h2>
         <p>An interactive real estate analysis simulator powered by machine learning that helps users understand how real-world factors can influence local property prices.</p>
         
-        <h3 style="margin-top: 25px; margin-bottom: 15px;">Most Seen Counties</h3>
+        <h3 style="margin-top: 25px; margin-bottom: 15px;">Most Viewed Counties</h3>
         
-        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'simulator' %}'">
-            <h4>Los Angeles County</h4>
-            <p>Analyze property values in Los Angeles County</p>
+        {% for county_item in most_viewed_counties %}
+        <div class="definition-item" style="cursor: pointer; border-left: 4px solid green;" onclick="window.location.href='{% url 'simulator' %}?county={{ county_item.county|urlencode }}'">
+            <h4>{{ county_item.county }}</h4>
+            <p style="font-size: 0.9em; color: #666; margin-bottom: 5px;">{{ county_item.phrase }}</p>
         </div>
-
-        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'simulator' %}'">
-            <h4>Fresno County</h4>
-            <p>Analyze property values in Fresno County</p>
-        </div>
-
-        <div class="definition-item" style="cursor: pointer;" onclick="window.location.href='{% url 'simulator' %}'">
-            <h4>San Joaquin County</h4>
-            <p>Analyze property values in San Joaquin County</p>
+        {% endfor %}
+        
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="{% url 'simulator' %}" class="btn btn-primary">View Full Simulator</a>
         </div>
     </div>
 
@@ -65,4 +54,5 @@
         <p>Whether you own a home, are planning to buy one, considering an investment, or renting and wanting to understand your rights, this website was created to make real estate clearer and more accessible. It explains the fundamental principles of real estate and helps you better understand how market conditions influence property values.</p>
     </div>
 </div>
+
 {% endblock %}

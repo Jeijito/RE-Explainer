@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+
+{% block title %}Learning Progress - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<header>
+    <div class="container">
+        <h1>Your Learning Progress</h1>
+        <p>Explore topics and track your learning journey</p>
+    </div>
+</header>
+
+<!-- Notification System -->
+<div id="notification-container"></div>
+<div id="confirmation-modal" class="confirmation-modal hidden">
+    <div class="confirmation-content">
+        <p id="confirmation-message"></p>
+        <div class="confirmation-buttons">
+            <button id="confirm-yes" class="confirm-btn confirm-yes-btn">Yes</button>
+            <button id="confirm-no" class="confirm-btn confirm-no-btn">No</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="section">
+        <div class="progress-container">
+            <div class="progress-header">
+                <div class="progress-header-left">
+                    <h2>Learning Tree</h2>
+                </div>
+                <button id="restart-btn" class="restart-btn">↻ Restart</button>
+            </div>
+
+            {% if tree %}
+                <div class="tree-container">
+                    {% for root_container in tree %}
+                        {% include "auth/tree-item.html" with item=root_container level=0 %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h3>No Topics Available</h3>
+                    <p>Start exploring topics to track your learning progress.</p>
+                    <a href="{% url 'definitions' %}" class="btn-option">Begin Learning</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .progress-container {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .progress-header {
+        margin-bottom: 30px;
+        border-bottom: 2px solid #27ae60;
+        padding-bottom: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .progress-header-left h2 {
+        font-size: 1.8rem;
+        color: #2c3e50;
+        margin-bottom: 5px;
+        margin: 0;
+    }
+
+    .progress-header h2 {
+        font-size: 1.8rem;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .progress-header p {
+        margin: 0;
+        color: #666;
+        font-size: 0.95rem;
+    }
+
+    .restart-btn {
+        background-color: #27ae60;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .restart-btn:hover {
+        background-color: #229954;
+        box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);
+        transform: translateY(-2px);
+    }
+
+    .restart-btn:active {
+        transform: translateY(0);
+    }
+
+    /* Notification System Styles */
+    #notification-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        max-width: 400px;
+    }
+
+    .notification {
+        background: white;
+        border-left: 4px solid #27ae60;
+        border-radius: 6px;
+        padding: 16px;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        animation: slideIn 0.3s ease-out;
+    }
+
+    .notification.success {
+        border-left-color: #27ae60;
+    }
+
+    .notification.error {
+        border-left-color: #e74c3c;
+    }
+
+    .notification.warning {
+        border-left-color: #f39c12;
+    }
+
+    .notification.info {
+        border-left-color: #3498db;
+    }
+
+    .notification-message {
+        color: #2c3e50;
+        font-weight: 500;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+    }
+
+    .notification.removing {
+        animation: slideOut 0.3s ease-out forwards;
+    }
+
+    /* Confirmation Modal Styles */
+    .confirmation-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 10000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(2px);
+    }
+
+    .confirmation-modal.hidden {
+        display: none;
+    }
+
+    .confirmation-content {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        max-width: 400px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        animation: popIn 0.3s ease-out;
+    }
+
+    @keyframes popIn {
+        from {
+            transform: scale(0.9);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    #confirmation-message {
+        font-size: 1rem;
+        color: #2c3e50;
+        margin-bottom: 20px;
+        line-height: 1.5;
+    }
+
+    .confirmation-buttons {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    .confirm-btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.95rem;
+    }
+
+    .confirm-yes-btn {
+        background-color: #e74c3c;
+        color: white;
+    }
+
+    .confirm-yes-btn:hover {
+        background-color: #c0392b;
+        box-shadow: 0 2px 8px rgba(231, 76, 60, 0.3);
+    }
+
+    .confirm-no-btn {
+        background-color: #95a5a6;
+        color: white;
+    }
+
+    .confirm-no-btn:hover {
+        background-color: #7f8c8d;
+        box-shadow: 0 2px 8px rgba(149, 165, 166, 0.3);
+    }
+
+    .tree-container {
+        margin-top: 20px;
+    }
+
+    .tree-item {
+        margin-bottom: 5px;
+    }
+
+    .tree-item-content {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        border-radius: 6px;
+        margin-bottom: 3px;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+
+    .tree-item-content.unseen {
+        background-color: #d3d3d3;
+        border-left: 4px solid #999;
+    }
+
+    .tree-item-content.partial {
+        background-color: #f5f5f5;
+        border-left: 4px solid #fff;
+    }
+
+    .tree-item-content.seen {
+        background-color: #ffd700;
+        border-left: 4px solid #ffd700;
+    }
+
+    .tree-item-content:hover {
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .tree-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+    }
+
+    .toggle-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        color: #2c3e50;
+        padding: 4px 6px;
+        line-height: 1;
+        min-width: 24px;
+        transition: transform 0.2s ease;
+    }
+
+    .toggle-btn:hover {
+        transform: scale(1.2);
+    }
+
+    .toggle-btn.collapsed {
+        transform: rotate(-90deg);
+    }
+
+    .tree-item-title {
+        font-weight: 600;
+        color: #2c3e50;
+        flex: 1;
+        text-decoration: none;
+    }
+
+    .tree-item-title:hover {
+        text-decoration: underline;
+        color: #27ae60;
+    }
+
+    .definition-item .tree-item-title {
+        color: #0066cc;
+    }
+
+    .definition-item .tree-item-title:hover {
+        color: #00449e;
+    }
+
+    .container-item .tree-item-title {
+        color: #0066cc;
+    }
+
+    .container-item .tree-item-title:hover {
+        color: #00449e;
+    }
+
+    .tree-item-badge {
+        background-color: #e9ecef;
+        color: #666;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin: 0 8px;
+        min-width: 40px;
+        text-align: center;
+    }
+
+    .tree-item-badge.has-pending {
+        background-color: #ffe8e8;
+        color: #dc3545;
+    }
+
+    .unseen-btn {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        color: #666;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .unseen-btn:hover {
+        background-color: #e9ecef;
+        border-color: #999;
+        color: #333;
+    }
+
+    .tree-children {
+        margin-left: 25px;
+        border-left: 2px solid #e9ecef;
+        padding-left: 10px;
+        margin-top: 5px;
+    }
+
+    .tree-children.collapsed {
+        display: none;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .empty-state h3 {
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .empty-state p {
+        color: #666;
+        margin-bottom: 20px;
+    }
+
+    .definition-item {
+        font-size: 0.95rem;
+    }
+
+    .definition-item .tree-item-title {
+        font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+        .progress-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .restart-btn {
+            align-self: flex-start;
+        }
+
+        .tree-item-content {
+            flex-wrap: wrap;
+        }
+
+        .tree-controls {
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .unseen-btn {
+            flex: 1;
+            min-width: 120px;
+        }
+    }
+</style>
+
+<script>
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const childrenContainer = this.closest('.tree-item-content').nextElementSibling;
+            if (childrenContainer && childrenContainer.classList.contains('tree-children')) {
+                childrenContainer.classList.toggle('collapsed');
+                this.classList.toggle('collapsed');
+            }
+        });
+    });
+
+    // Restart button handler
+    document.getElementById('restart-btn').addEventListener('click', async function(e) {
+        e.preventDefault();
+        
+        const confirmed = await showConfirmation('Are you sure you want to reset all your learning progress? This will mark all topics as unseen.');
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const response = await fetch('{% url "reset_progress_api" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+                body: JSON.stringify({})
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                showNotification('Progress reset! Reloading...', 'success', 1500);
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showNotification('Error: ' + data.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('Failed to reset progress', 'error');
+        }
+    });
+
+    document.querySelectorAll('.unseen-btn').forEach(btn => {
+        btn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            const itemContent = this.closest('.tree-item-content');
+            const itemType = itemContent.dataset.type;
+            const itemId = itemContent.dataset.id;
+
+            try {
+                const response = await fetch('{% url "mark_unseen_api" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken'),
+                    },
+                    body: JSON.stringify({
+                        type: itemType,
+                        id: itemId,
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    // Update status classes to reflect unseen state
+                    itemContent.classList.remove('seen', 'partial', 'unseen');
+                    itemContent.classList.add('unseen');
+                    
+                    // Hide the unseen button
+                    this.style.display = 'none';
+                    
+                    // Show notification
+                    showNotification('Marked as unseen', 'success');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showNotification('Failed to mark as unseen', 'error');
+            }
+        });
+    });
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Notification System Functions
+    function showNotification(message, type = 'info', duration = 4000) {
+        const container = document.getElementById('notification-container');
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.innerHTML = `<div class="notification-message">${message}</div>`;
+        
+        container.appendChild(notification);
+        
+        if (duration > 0) {
+            setTimeout(() => {
+                notification.classList.add('removing');
+                setTimeout(() => notification.remove(), 300);
+            }, duration);
+        }
+        
+        return notification;
+    }
+
+    function showConfirmation(message) {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('confirmation-modal');
+            const messageEl = document.getElementById('confirmation-message');
+            const yesBtn = document.getElementById('confirm-yes');
+            const noBtn = document.getElementById('confirm-no');
+            
+            messageEl.textContent = message;
+            modal.classList.remove('hidden');
+            
+            const handleYes = () => {
+                modal.classList.add('hidden');
+                cleanup();
+                resolve(true);
+            };
+            
+            const handleNo = () => {
+                modal.classList.add('hidden');
+                cleanup();
+                resolve(false);
+            };
+            
+            const cleanup = () => {
+                yesBtn.removeEventListener('click', handleYes);
+                noBtn.removeEventListener('click', handleNo);
+                document.removeEventListener('keydown', handleEscape);
+            };
+            
+            const handleEscape = (e) => {
+                if (e.key === 'Escape') handleNo();
+            };
+            
+            yesBtn.addEventListener('click', handleYes);
+            noBtn.addEventListener('click', handleNo);
+            document.addEventListener('keydown', handleEscape);
+        });
+    }
+
+    // Auto-refresh tree when returning from viewing a definition (via back button)
+    window.addEventListener('pageshow', function(event) {
+        // Only reload if this is from browser history (back button)
+        // event.persisted indicates the page was restored from cache (back button)
+        if (event.persisted) {
+            location.reload();
+        }
+    });
+
+</script>
+{% endblock %}
+

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Containers - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1><i class="fas fa-folder"></i> Manage Containers</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'admin_container_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Container
+            </a>
+        </div>
+    </div>
+
+    {% if containers %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Title</th>
+                        <th>Slug</th>
+                        <th>Definitions</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for container in containers %}
+                        <tr>
+                            <td>
+                                <strong>{{ container.title }}</strong>
+                            </td>
+                            <td><code>{{ container.slug }}</code></td>
+                            <td>
+                                <span class="badge bg-info">{{ container.definitions.count }}</span>
+                            </td>
+                            <td>{{ container.created_at|date:"M d, Y" }}</td>
+                            <td>
+                                <a href="{% url 'admin_container_edit' container.id %}" class="btn btn-sm btn-outline-warning">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <a href="{% url 'admin_container_delete' container.id %}" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <i class="fas fa-info-circle"></i> No containers yet. 
+            <a href="{% url 'admin_container_create' %}" class="alert-link">Create your first container</a>
+        </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

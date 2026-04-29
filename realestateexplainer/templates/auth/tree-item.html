@@ -1,0 +1,38 @@
+<div class="tree-item">
+    <div class="tree-item-content {% if item.type == 'container' %}container-item{% else %}definition-item{% endif %} {{ item.status }}"
+         data-type="{{ item.type }}"
+         data-id="{% if item.type == 'container' %}{{ item.container_id }}{% else %}{{ item.definition_id }}{% endif %}">
+
+        <div class="tree-controls">
+            {% if item.type == 'container' and item.sub_containers|length > 0 %}
+                <button class="toggle-btn collapsed" title="Expand/Collapse">▶</button>
+            {% else %}
+                <span style="width: 24px;"></span>
+            {% endif %}
+
+            {% if item.type == 'definition' %}
+                <a href="{% url 'definition_detail' item.container_slug item.definition_slug %}" class="tree-item-title">
+                    {{ item.title }}
+                </a>
+            {% else %}
+                <a href="{% url 'container_detail' item.container_slug %}" class="tree-item-title">
+                    {{ item.title }}
+                </a>
+            {% endif %}
+        </div>
+
+        {% if item.status != 'unseen' %}
+            <button class="unseen-btn" title="Mark as unseen">
+                Mark Unseen
+            </button>
+        {% endif %}
+    </div>
+
+    {% if item.type == 'container' and item.sub_containers|length > 0 %}
+        <div class="tree-children collapsed">
+            {% for sub_container in item.sub_containers %}
+                {% include "auth/tree-item.html" with item=sub_container level=level|add:1 %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

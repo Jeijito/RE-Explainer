@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Definitions - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <!-- Back Link -->
+    <div class="mb-4">
+        <a href="{% url 'definitions' %}" class="btn btn-secondary btn-sm">← Back to Definitions</a>
+    </div>
+
+    <!-- Add New Container Form -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Add New Container to Definitions Page</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_container">
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Container Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" placeholder="e.g., Estates" required>
+                            <small class="form-text text-muted">Will be auto-slugified (Estates → estates)</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="badge_color" class="form-label">Badge Color <span class="text-danger">*</span></label>
+                            <select class="form-select" id="badge_color" name="badge_color" required>
+                                <option value="">-- Select Color --</option>
+                                {% for value, label in available_color_choices %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text text-muted">Pick a unique color (will be used for the definition)</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">Add Container</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- List of Existing Containers -->
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Existing Containers</h5>
+            <small style="display: block; margin-top: 5px;">Drag rows by the handle (☰) to reorder containers</small>
+        </div>
+        <div class="card-body">
+            {% if containers %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="containersTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">Order</th>
+                                <th>Title</th>
+                                <th>Display Color</th>
+                                <th>Description</th>
+                                <th>Sub-Containers</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="containersList">
+                            {% for container in containers %}
+                                <tr draggable="true" class="draggable-row" data-container-id="{{ container.id }}" style="cursor: grab;">
+                                    <td style="text-align: center; user-select: none; color: #999;">
+                                        <span class="drag-handle" style="cursor: grab; font-size: 1.2em;">☰</span>
+                                    </td>
+                                    <td>
+                                        <strong>{{ container.title }}</strong>
+                                        <br>
+                                        <small class="text-muted">slug: {{ container.slug }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge" style="padding: 0.5rem 0.75rem; background-color: {{ container.definition_color_hex }}; color: {% if container.definition_color_code == 'light' %}#212529{% else %}white{% endif %};">{{ container.definition_color_display }}</span>
+                                        {% if not container.definitions.all %}
+                                            <br><small class="text-muted" style="display: block; margin-top: 5px;">No definition yet</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {{ container.description|truncatewords:15 }}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ container.sub_containers.count }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'edit_container' slug=container.slug %}" class="btn btn-sm btn-primary">Manage</a>
+                                        <form method="post" style="display:inline;" class="delete-form" data-container-title="{{ container.title }}" data-container-id="{{ container.id }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_container">
+                                            <input type="hidden" name="container_id" value="{{ container.id }}">
+                                            <button type="button" class="btn btn-sm btn-danger delete-btn" data-container-title="{{ container.title }}">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">No containers yet. Create one using the form above.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .table-hover tbody tr:hover {
+        background-color: #f5f5f5;
+    }
+    
+    .draggable-row.dragging {
+        opacity: 0.5;
+        background-color: #e8f4f8 !important;
+    }
+    
+    .draggable-row.drag-over {
+        border-top: 3px solid #0d6efd;
+        background-color: #f0f7ff !important;
+    }
+    
+    .drag-handle {
+        padding: 0 5px;
+    }
+</style>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Delete Container?</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="containerNameHolder"></strong>?</p>
+                <p class="text-danger mb-0"><i class="fas fa-exclamation-triangle"></i> This will also delete all its definitions and sub-containers. This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const containersList = document.getElementById('containersList');
+    const rows = document.querySelectorAll('.draggable-row');
+    
+    let draggedRow = null;
+    
+    rows.forEach(row => {
+        row.addEventListener('dragstart', function(e) {
+            draggedRow = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        
+        row.addEventListener('dragend', function(e) {
+            this.classList.remove('dragging');
+            rows.forEach(r => r.classList.remove('drag-over'));
+        });
+        
+        row.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            
+            if (this !== draggedRow) {
+                this.classList.add('drag-over');
+            }
+        });
+        
+        row.addEventListener('dragleave', function(e) {
+            this.classList.remove('drag-over');
+        });
+        
+        row.addEventListener('drop', function(e) {
+            e.preventDefault();
+            
+            if (this !== draggedRow) {
+                // Swap the rows in the DOM
+                const allRows = Array.from(containersList.querySelectorAll('.draggable-row'));
+                const draggedIndex = allRows.indexOf(draggedRow);
+                const targetIndex = allRows.indexOf(this);
+                
+                if (draggedIndex < targetIndex) {
+                    this.parentNode.insertBefore(draggedRow, this.nextSibling);
+                } else {
+                    this.parentNode.insertBefore(draggedRow, this);
+                }
+                
+                // Save the new order to the server
+                saveContainerOrder();
+            }
+            
+            this.classList.remove('drag-over');
+        });
+    });
+    
+    function saveContainerOrder() {
+        const rows = document.querySelectorAll('.draggable-row');
+        const orderData = Array.from(rows).map(row => row.getAttribute('data-container-id'));
+        
+        const formData = new FormData();
+        formData.append('action', 'reorder_containers');
+        formData.append('order_data', JSON.stringify(orderData));
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]')?.value || '');
+        
+        fetch('{% url "edit_definitions_page" %}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                alert('Error saving order: ' + data.message);
+                location.reload();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving order');
+            location.reload();
+        });
+    }
+});
+
+// Handle delete confirmation modal
+let pendingDeleteForm = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Get all delete buttons
+    const deleteButtons = document.querySelectorAll('.delete-btn');
+    const modalElement = document.getElementById('deleteConfirmModal');
+    const modal = new bootstrap.Modal(modalElement);
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    const containerNameHolder = document.getElementById('containerNameHolder');
+    
+    // Add click handlers to delete buttons
+    deleteButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const containerTitle = btn.getAttribute('data-container-title');
+            const form = btn.closest('.delete-form');
+            
+            // Store the form for later submission
+            pendingDeleteForm = form;
+            
+            // Update modal with container name
+            containerNameHolder.textContent = containerTitle;
+            
+            // Show the modal
+            modal.show();
+        });
+    });
+    
+    // Handle confirm delete button
+    confirmDeleteBtn.addEventListener('click', () => {
+        if (pendingDeleteForm) {
+            pendingDeleteForm.submit();
+        }
+    });
+});
+</script>
+{% endblock %}

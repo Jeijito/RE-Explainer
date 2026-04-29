@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Definition - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="alert alert-warning" role="alert">
+                <i class="fas fa-exclamation-triangle"></i> <strong>Warning!</strong>
+            </div>
+
+            <h2>Delete Definition?</h2>
+            <p class="lead">Are you sure you want to delete the definition for <strong>"{{ definition.container.title }}"</strong>?</p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">{{ definition.container.title if definition.container else 'Undefined' }}</h5>
+                    <p class="card-text">{{ definition.definition|truncatewords:30 }}</p>
+                </div>
+            </div>
+
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle"></i> This action cannot be undone. Users who have viewed or bookmarked this definition will still have those records.
+            </div>
+
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <div class="d-grid gap-2 d-sm-flex justify-content-sm-start">
+                    <a href="{% url 'admin_definitions' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Yes, Delete Definition
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

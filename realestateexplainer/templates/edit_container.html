@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% load definition_filters %}
+{% load static %}
+
+{% block title %}Edit {{ container.title }} - Definitions Hub{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <!-- Back Link -->
+    <div class="mb-4">
+        <a href="{% url 'container_detail' slug=container.slug %}" class="btn btn-secondary btn-sm">← Back</a>
+    </div>
+
+    <h3 class="mb-4">Managing: <strong>{{ container.title }}</strong></h3>
+
+    <!-- Edit Container Form -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Edit Container: {{ container.title }}</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit_container">
+                
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="title" name="title" value="{{ container.title }}" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="4">{{ container.description }}</textarea>
+                </div>
+
+                <div class="mb-3">
+                    {% if not is_subcontainer %}
+                        <strong>Container Color:</strong>
+                        <div class="mt-2">
+                            <select class="form-select" id="badge_color" name="badge_color">
+                                {% for value, label in available_color_choices %}
+                                    <option value="{{ value }}" {% if container.badge_color == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                                {% if container.badge_color not in available_color_choices %}
+                                    <option value="{{ container.badge_color }}" selected>{{ container.get_badge_color_display }} (current)</option>
+                                {% endif %}
+                            </select>
+                            <small class="form-text text-muted d-block mt-2">Current color: <span class="badge" style="padding: 0.5rem 0.75rem; background-color: {{ container_color_hex }}; color: {% if container.badge_color == 'light' %}#212529{% else %}white{% endif %};">{{ container.get_badge_color_display }}</span></small>
+                        </div>
+                    {% else %}
+                        <div class="border p-3 rounded bg-light">
+                            <strong>Parent Container:</strong> <a href="{% url 'edit_container' slug=container.parent.slug %}">{{ container.parent.title }}</a>
+                            <p class="text-muted mt-2">This sub-container inherits its color from the parent container.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Display Current Definition (Only One Allowed) -->
+    {% if definition %}
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">Definition for {{ container.title }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="border-bottom pb-3 mb-3">
+                <div>{{ definition.definition|format_definition }}</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'edit_definition' container_slug=container.slug def_slug=definition.slug %}" class="btn btn-primary btn-sm">Edit Definition</a>
+                <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteDefModal{{ definition.id }}">Delete Definition</button>
+            </div>
+        </div>
+    </div>
+    <!-- Delete Definition Modal -->
+    <div class="modal fade" id="deleteDefModal{{ definition.id }}" tabindex="-1" aria-labelledby="deleteDefModalLabel{{ definition.id }}" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteDefModalLabel{{ definition.id }}\">Delete Definition</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the definition for <strong>{{ container.title }}</strong>?</p>
+                    <p class="text-danger">This will remove the definition from {{ container.title }}.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_definition">
+                        <input type="hidden" name="definition_id" value="{{ definition.id }}">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- No Definition Yet - Show Tab with Add Option -->
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">No definition yet. Click here to add one.</h5>
+            <button type="button" class="btn btn-sm btn-light" data-bs-toggle="collapse" data-bs-target="#addDefinitionForm" aria-expanded="false" aria-controls="addDefinitionForm">
+                + Add Definition
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="collapse" id="addDefinitionForm">
+                <!-- Add Definition Form -->
+                <form method="post" class="mt-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_definition">
+                    
+                    <div class="mb-3">
+                        <label for="def_definition" class="form-label">Definition <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="def_definition" name="def_definition" rows="4" required data-autocomplete="definition"></textarea>
+                        <small class="form-text text-muted d-block mb-2">Use /*container_name*/ to reference other containers. Start typing /*name to see suggestions.</small>
+                        <small class="form-text text-muted d-block"><strong>Formatting:</strong> Use <code>-</code> for bullet points, <code>/b text /b</code> for bold, <code>[text]</code> for italic</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-success">Add Definition</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Add Sub-Container Form -->
+    <div class="card mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">Add Sub-Container under {{ container.title }}</h5>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_container">
+                <input type="hidden" name="cont_category" value="{{ container.category }}">
+                
+                <div class="mb-3">
+                    <label for="cont_title" class="form-label">Sub-Container Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="cont_title" name="cont_title" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cont_description" class="form-label">Description</label>
+                    <textarea class="form-control" id="cont_description" name="cont_description" rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-warning">Add Sub-Container</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Display Sub-Containers -->
+    {% if sub_containers %}
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Sub-Containers under {{ container.title }}</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for sub_container in sub_containers %}
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h6 class="card-title">{{ sub_container.title }}</h6>
+                                    <p class="card-text text-muted small">{{ sub_container.description|truncatewords:15 }}</p>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2 align-items-center">
+                                <a href="{% url 'edit_container' slug=sub_container.slug %}">Edit</a>
+                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteContainerModal{{ sub_container.id }}">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Delete Sub-Container Modal -->
+                    <div class="modal fade" id="deleteContainerModal{{ sub_container.id }}" tabindex="-1" aria-labelledby="deleteContainerModalLabel{{ sub_container.id }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="deleteContainerModalLabel{{ sub_container.id }}">Delete Sub-Container</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>Are you sure you want to delete <strong>{{ sub_container.title }}</strong>?</p>
+                                    <p class="text-danger">This action cannot be undone.</p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <form method="POST" style="display: inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_container">
+                                        <input type="hidden" name="container_id" value="{{ sub_container.id }}">
+                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .list-group-item {
+        padding: 1.5rem;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+</style>
+
+<script src="{% static 'js/definition-autocomplete.js' %}"></script>
+<script>
+    // Container data for autocomplete - initialize immediately after script loads
+    const containerNamesData = {{ container_names|safe }};
+    
+    // Give the external script a moment to load, then initialize
+    setTimeout(function() {
+        if (typeof ContainerAutocomplete !== 'undefined' && Array.isArray(containerNamesData)) {
+            ContainerAutocomplete.init(containerNamesData);
+        }
+    }, 100);
+</script>
+
+{% endblock %}

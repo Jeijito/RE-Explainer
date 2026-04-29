@@ -1,291 +1,1415 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_protect
+from django.contrib.auth.models import User
+from django.contrib import messages
+from django.db.models import Q
+from django.utils.safestring import mark_safe
+import json
+import re
+from urllib.parse import urlparse
+from .models import ViewedTopic, BookmarkedTopic, UserProfile, Definition, Container, CountySelection, UnseenDefinition
+from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, SearchForm
+import sys
+from pathlib import Path
+
+# Add Model directory to path for imports
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "Model" / "ml"))
+
+PREDICTOR = None
+try:
+    from predictor import get_predictor
+    PREDICTOR = get_predictor()
+except Exception as e:
+    pass
+
+# Color mapping for badges
+COLOR_HEX_MAP = {
+    'primary': '#0d6efd',
+    'secondary': '#6c757d',
+    'success': '#198754',
+    'danger': '#dc3545',
+    'warning': '#ffc107',
+    'info': '#0dcaf0',
+    'light': '#f8f9fa',
+    'dark': '#212529',
+    'pink': '#d63384',
+    'indigo': '#6610f2',
+    'purple': '#6f42c1',
+    'orange': '#fd7e14',
+    'lime': '#32dd1c',
+    'teal': '#20c997',
+    'cyan': '#17a2b8',
+    'navy': '#001f3f',
+    'maroon': '#800000',
+    'olive': '#808000',
+    'brown': '#a52a2a',
+    'rose': '#e91e63',
+}
 
 def home(request):
     """Render the home page"""
-    return render(request, 'index.html')
+    from django.db.models import F, Sum
+    
+    featured_containers = Container.objects.filter(
+        parent__isnull=False,
+        definitions__isnull=False
+    ).annotate(
+        total_views=Sum('definitions__view_count')
+    ).order_by('-total_views')[:3]
+    
+    for container in featured_containers:
+        container.display_color = container.get_display_color()
+    
+    county_phrases = {
+        'Alameda': 'Innovation Meets the Bay',
+        'Alpine': "California's Untamed Peak",
+        'Amador': 'Gold Country, Timeless Spirit',
+        'Butte': 'Where Rivers, Ridges, and Resilience Meet',
+        'Calaveras': 'Jump Into Gold Country',
+        'Colusa': 'Fields of Plenty, Skies of Peace',
+        'Contra Costa': 'Bridges to Opportunity',
+        'Del Norte': 'Where the Redwoods Meet the Sea',
+        'El Dorado': 'The Gold Rush Lives On',
+        'Fresno': "The Heart of California's Harvest",
+        'Glenn': 'Simple, Strong, and Growing',
+        'Humboldt': 'Rooted in the Redwoods',
+        'Imperial': 'Sun, Soil, and Strength',
+        'Inyo': 'Edge of Extremes',
+        'Kern': 'Energy for California',
+        'Kings': 'Grounded in Agriculture',
+        'Lake': "Nature's Quiet Escape",
+        'Lassen': 'Wild by Nature',
+        'Madera': 'Gateway to the Sierra',
+        'Marin': 'Nature at the Golden Gate',
+        'Mariposa': 'Gateway to Yosemite',
+        'Mendocino': 'Untamed Coast, Unwind Here',
+        'Merced': 'Where Opportunity Grows',
+        'Modoc': 'Far From Ordinary',
+        'Mono': 'Adventure Above All',
+        'Monterey': 'Coast of Stories',
+        'Napa': 'Sip Life Slowly',
+        'Nevada': 'Gold Roots, Mountain Soul',
+        'Placer': 'From Gold to Greatness',
+        'Plumas': 'Mountains of Serenity',
+        'Sacramento': 'Capital of Possibility',
+        'San Benito': 'Wide Open and Welcoming',
+        'San Bernardino': 'So Big. So Bold.',
+        'San Diego': 'Endless Summer Lives Here',
+        'San Francisco': 'Iconic by Nature',
+        'San Joaquin': 'Feeding the Future',
+        'San Luis Obispo': 'Life at Your Pace',
+        'San Mateo': 'Between Silicon and Sea',
+        'Santa Barbara': 'The American Riviera',
+        'Santa Clara': 'Where Innovation Happens',
+        'Santa Cruz': 'Keep It Coastal, Keep It Weird',
+        'Shasta': 'Adventure Starts Here',
+        'Sierra': 'Small County, Big Wilderness',
+        'Siskiyou': 'Where Legends Rise',
+        'Solano': 'Where Land Meets Opportunity',
+        'Sonoma': 'More Than Wine Country',
+        'Stanislaus': 'Growing Strong Together',
+        'Sutter': 'Rich Soil, Rich Heritage',
+        'Tehama': "Northern California's Crossroads",
+        'Trinity': 'Pure Wild California',
+        'Tulare': 'Land of Giants',
+        'Tuolumne': 'Gold Country Adventure',
+        'Ventura': 'Coastal Calm, Country Charm',
+        'Yolo': 'Farm Fresh Forward',
+        'Yuba': 'Where Rivers Run Strong',
+        'Los Angeles': 'City of Angels, Endless Possibilities',
+        'Orange': 'Where Tradition Meets Progress',
+        'Riverside': 'Inland Dreams, Desert Skies',
+    }
+    
+    all_counties = list(county_phrases.keys())
+    
+    county_views = []
+    viewed_counties = CountySelection.objects.all()
+    viewed_dict = {c.county: c.view_count for c in viewed_counties}
+    
+    for county in all_counties:
+        county_views.append({
+            'county': county,
+            'phrase': county_phrases.get(county, ''),
+            'view_count': viewed_dict.get(county, 0)
+        })
+    
+    county_views.sort(key=lambda x: x['view_count'], reverse=True)
+    
+    context = {
+        'featured_containers': featured_containers,
+        'most_viewed_counties': county_views[:3],
+    }
+    return render(request, 'index.html', context)
 
 def simulator(request):
     """Render the ML simulator page"""
-    return render(request, 'simulator.html')
+    selected_county = request.GET.get('county')
+    
+    if selected_county:
+        county_obj, created = CountySelection.objects.get_or_create(
+            county=selected_county,
+            defaults={'view_count': 1}
+        )
+        if not created:
+            county_obj.view_count += 1
+            county_obj.save(update_fields=['view_count', 'last_viewed'])
+    
+    context = {
+        'counties': [
+            'Los Angeles', 'San Francisco', 'San Diego', 'Riverside', 'Fresno',
+            'Orange', 'Kern', 'Ventura', 'Sacramento', 'Stanislaus'
+        ],
+        'feature_ranges': {
+            'mortgage_rate': {'min': 5.5, 'max': 8.5, 'mean': 7.0, 'p25': 6.5, 'p75': 7.5},
+            'inflation_yoy': {'min': 2.0, 'max': 4.5, 'mean': 3.2, 'p25': 2.8, 'p75': 3.6},
+            'housing_growth_pct': {'min': -0.01, 'max': 0.05, 'mean': 0.02, 'p25': 0.01, 'p75': 0.03},
+            'population_growth_pct': {'min': -0.02, 'max': 0.08, 'mean': 0.02, 'p25': 0.01, 'p75': 0.04},
+            'median_income': {'min': 50000, 'max': 120000, 'mean': 75000, 'p25': 65000, 'p75': 85000},
+        },
+        'selected_county': selected_county,
+    }
+    
+    if PREDICTOR:
+        try:
+            context['counties'] = PREDICTOR.get_counties()
+            context['feature_ranges'] = PREDICTOR.get_feature_ranges()
+        except Exception as e:
+            pass
+    
+    return render(request, 'simulator.html', context)
 
-# Definitions Hub
+
+def track_county_view(request):
+    """API endpoint to track county views in simulator"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    try:
+        data = json.loads(request.body)
+        county = data.get('county')
+        
+        if not county:
+            return JsonResponse({"error": "County required"}, status=400)
+        
+        county_obj, created = CountySelection.objects.get_or_create(
+            county=county,
+            defaults={'view_count': 1}
+        )
+        if not created:
+            county_obj.view_count += 1
+            county_obj.save(update_fields=['view_count', 'last_viewed'])
+        
+        return JsonResponse({"success": True, "view_count": county_obj.view_count})
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+
+def get_available_dates(request):
+    """API endpoint to get available dates for a county"""
+    if request.method != 'GET':
+        return JsonResponse({"error": "GET required"}, status=400)
+    
+    county = request.GET.get('county')
+    if not county:
+        return JsonResponse({"error": "County required"}, status=400)
+    
+    if PREDICTOR:
+        try:
+            dates = PREDICTOR.get_available_dates(county)
+            return JsonResponse({"dates": dates})
+        except Exception as e:
+            pass
+    
+    # Mock dates for demo
+    return JsonResponse({
+        "dates": ["2024-03-31", "2024-04-30", "2024-05-31", "2024-06-30", "2024-07-31"]
+    })
+
+
+def get_county_ranges(request):
+    """API endpoint to get feature ranges specific to a county"""
+    if request.method != 'GET':
+        return JsonResponse({"error": "GET required"}, status=400)
+    
+    county = request.GET.get('county')
+    if not county:
+        return JsonResponse({"error": "County required"}, status=400)
+    
+    if PREDICTOR:
+        try:
+            ranges = PREDICTOR.get_county_ranges(county)
+            return JsonResponse({"ranges": ranges})
+        except Exception as e:
+            pass
+    
+    # Mock ranges (same as global for demo)
+    return JsonResponse({
+        "ranges": {
+            'mortgage_rate': {'min': 5.5, 'max': 8.5, 'mean': 7.0, 'p25': 6.5, 'p75': 7.5},
+            'inflation_yoy': {'min': 2.0, 'max': 4.5, 'mean': 3.2, 'p25': 2.8, 'p75': 3.6},
+            'housing_growth_pct': {'min': -0.01, 'max': 0.05, 'mean': 0.02, 'p25': 0.01, 'p75': 0.03},
+            'population_growth_pct': {'min': -0.02, 'max': 0.08, 'mean': 0.02, 'p25': 0.01, 'p75': 0.04},
+            'median_income': {'min': 50000, 'max': 120000, 'mean': 75000, 'p25': 65000, 'p75': 85000},
+            'median_age': {'min': 30, 'max': 45, 'mean': 38, 'p25': 35, 'p75': 40},
+            'share_25_44': {'min': 20, 'max': 35, 'mean': 28, 'p25': 26, 'p75': 30},
+            'share_65_plus': {'min': 10, 'max': 25, 'mean': 17, 'p25': 14, 'p75': 20},
+        }
+    })
+
+
+@csrf_protect
+def predict_api(request):
+    """API endpoint for making predictions or fetching baseline values"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    try:
+        data = json.loads(request.body)
+        county = data.get('county')
+        date = data.get('date')
+        get_baseline = data.get('get_baseline', False)
+        
+        if not county or not date:
+            return JsonResponse({"error": "Missing county or date"}, status=400)
+        
+        # Handle baseline values request
+        if get_baseline:
+            baseline = None
+            
+            if PREDICTOR:
+                try:
+                    baseline = PREDICTOR.get_baseline(county, date)
+                except Exception as e:
+                    pass
+            
+            if baseline:
+                return JsonResponse({
+                    "baseline_values": baseline
+                })
+            
+            # Mock baseline values fallback
+            return JsonResponse({
+                "baseline_values": {
+                    "mortgage_rate": 6.86,
+                    "inflation_yoy": 3.20,
+                    "median_income": 76367,
+                    "housing_growth_pct": 0.008,  # 0.8%
+                    "population_growth_pct": 0.005,  # 0.5%
+                    "median_age": 38.2,
+                    "share_25_44": 28.5,
+                    "share_65_plus": 16.8,
+                }
+            })
+        
+        # Handle prediction request
+        if not PREDICTOR:
+            # Return mock prediction for demo purposes
+            return JsonResponse({
+                "county": county,
+                "date": date,
+                "baseline_zhvi": 750000,
+                "baseline_pred_3mo_pct_change": 2.5,
+                "scenario_pred_3mo_pct_change": 3.2,
+                "difference_pct_points": 0.7,
+                "baseline_projected_zhvi_after_3mo": 768750,
+                "scenario_projected_zhvi_after_3mo": 777600,
+                "difference_in_projected_zhvi": 8850,
+                "confidence": {
+                    "overall": "normal",
+                    "inputs": {}
+                }
+            })
+        
+        # Extract feature changes
+        changes = {}
+        for key in ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct',
+                    'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus']:
+            if key in data and data[key] is not None:
+                try:
+                    changes[key] = float(data[key])
+                except (ValueError, TypeError):
+                    pass
+        
+        if not changes:
+            return JsonResponse({"error": "No feature changes provided"}, status=400)
+        
+        result = PREDICTOR.predict(county, date, **changes)
+        return JsonResponse(result)
+    
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+# ============ DYNAMIC DEFINITIONS & CONTAINERS (Wikipedia-style) ============
+
 def definitions(request):
-    """Render the main definitions page"""
-    return render(request, 'definitions.html')
+    """Render the main definitions page with all top-level containers"""
+    # Get all top-level containers (no parent)
+    containers = Container.objects.filter(parent__isnull=True).order_by('order', 'title')
+    
+    context = {
+        'containers': containers,
+        'page_title': 'Real Estate Definitions',
+    }
+    
+    return render(request, 'definitions.html', context)
 
-# Main Topics
-def titles(request):
-    """Render the titles page"""
-    return render(request, 'titles.html')
 
-def deeds(request):
-    """Render the deeds page"""
-    return render(request, 'deeds.html')
-
-def encumbrances(request):
-    """Render the encumbrances page"""
-    return render(request, 'encumbrances.html')
-
-# I. ESTATES
-def estates(request):
-    """Render the estates page"""
-    return render(request, 'estates.html')
-
-def freehold(request):
-    """Render the freehold estates page"""
-    return render(request, 'freehold.html')
-
-def estates_in_fee(request):
-    """Render the estates in fee page"""
-    return render(request, 'estates-in-fee.html')
-
-def fee_simple_absolute(request):
-    """Render the fee simple absolute page"""
-    return render(request, 'fee-simple-absolute.html')
-
-def fee_simple_defeasible(request):
-    """Render the fee simple defeasible page"""
-    return render(request, 'fee-simple-defeasible.html')
-
-def determinable(request):
-    """Render the fee simple determinable page"""
-    return render(request, 'determinable.html')
-
-def condition_subsequent(request):
-    """Render the fee simple subject to condition subsequent page"""
-    return render(request, 'condition-subsequent.html')
-
-def executory_limitation(request):
-    """Render the fee simple subject to executory limitation page"""
-    return render(request, 'executory-limitation.html')
-
-def life_estate(request):
-    """Render the life estate page"""
-    return render(request, 'life-estate.html')
-
-def rights_of_life_tenant(request):
-    """Render the rights of life tenant page"""
-    return render(request, 'rights-of-life-tenant.html')
-
-def future_interests(request):
-    """Render the future interests page"""
-    return render(request, 'future-interests.html')
-
-def reversion(request):
-    """Render the reversion page"""
-    return render(request, 'reversion.html')
-
-def remainder(request):
-    """Render the remainder page"""
-    return render(request, 'remainder.html')
-
-def less_than_freehold(request):
-    """Render the less than freehold estates page"""
-    return render(request, 'less-than-freehold.html')
-
-def estate_for_years(request):
-    """Render the estate for years page"""
-    return render(request, 'estate-for-years.html')
-
-def period_to_period(request):
-    """Render the period to period page"""
-    return render(request, 'period-to-period.html')
-
-def estate_at_will(request):
-    """Render the estate at will page"""
-    return render(request, 'estate-at-will.html')
-
-def estate_at_sufferance(request):
-    """Render the estate at sufferance page"""
-    return render(request, 'estate-at-sufferance.html')
-
-# II. TRANSFERS
-def transfers(request):
-    """Render the acquisitions and transfers page"""
-    return render(request, 'Acquisitions-and-Transfers.html')
-
-def by_deed(request):
-    """Render the transfers by deed page"""
-    return render(request, 'by-deed.html')
-
-def deed_key_parties(request):
-    """Render the deed key parties page"""
-    return render(request, 'deed-key-parties.html')
-
-def deed_types(request):
-    """Render the deed types page"""
-    return render(request, 'deed-types.html')
-
-def grant_deed(request):
-    """Render the grant deed page"""
-    return render(request, 'grant-deed.html')
-
-def quitclaim_deed(request):
-    """Render the quitclaim deed page"""
-    return render(request, 'quitclaim-deed.html')
-
-def deed_subtypes(request):
-    """Render the deed subtypes page"""
-    return render(request, 'deed-subtypes.html')
-
-def deed_valid_requirements(request):
-    """Render the deed valid requirements page"""
-    return render(request, 'deed-valid-requirements.html')
-
-def deed_delivery(request):
-    """Render the deed delivery page"""
-    return render(request, 'deed-delivery.html')
-
-def by_will(request):
-    """Render the transfers by will page"""
-    return render(request, 'by-will.html')
-
-def will_types(request):
-    """Render the will types page"""
-    return render(request, 'will-types.html')
-
-def witnessed_will(request):
-    """Render the witnessed will page"""
-    return render(request, 'witnessed-will.html')
-
-def holographic_will(request):
-    """Render the holographic will page"""
-    return render(request, 'holographic-will.html')
-
-def probate(request):
-    """Render the probate page"""
-    return render(request, 'probate.html')
-
-def revocable_living_trust(request):
-    """Render the revocable living trust page"""
-    return render(request, 'revocable-living-trust.html')
-
-def intestate_succession(request):
-    """Render the intestate succession page"""
-    return render(request, 'intestate-succession.html')
-
-# III. ACQUISITIONS
-def acquisitions(request):
-    """Render the acquisitions page"""
-    return render(request, 'acquisitions.html')
-
-def accession(request):
-    """Render the accession page"""
-    return render(request, 'accession.html')
-
-def accretion(request):
-    """Render the accretion page"""
-    return render(request, 'accretion.html')
-
-def alluvion(request):
-    """Render the alluvion page"""
-    return render(request, 'alluvion.html')
-
-def avulsion(request):
-    """Render the avulsion page"""
-    return render(request, 'avulsion.html')
-
-def occupancy(request):
-    """Render the occupancy page"""
-    return render(request, 'occupancy.html')
-
-def adverse_possession(request):
-    """Render the adverse possession page"""
-    return render(request, 'adverse-possession.html')
-
-def abandonment(request):
-    """Render the abandonment page"""
-    return render(request, 'abandonment.html')
-
-def prescription(request):
-    """Render the prescription page"""
-    return render(request, 'prescription.html')
-
-def dedication(request):
-    """Render the dedication page"""
-    return render(request, 'dedication.html')
-
-# III. TITLE
-def title(request):
-    """Render the title page"""
-    return render(request, 'title.html')
-
-def vesting(request):
-    """Render the vesting page"""
-    return render(request, 'vesting.html')
-
-def severalty(request):
-    """Render the severalty page"""
-    return render(request, 'severalty.html')
-
-def tenancy_in_common(request):
-    """Render the tenancy in common page"""
-    return render(request, 'tenancy-in-common.html')
-
-def joint_tenancy(request):
-    """Render the joint tenancy page"""
-    return render(request, 'joint-tenancy.html')
-
-def tenancy_in_partnership(request):
-    """Render the tenancy in partnership page"""
-    return render(request, 'tenancy-in-partnership.html')
-
-def community_property(request):
-    """Render the community property page"""
-    return render(request, 'community-property.html')
-
-def community_property_with_survivorship(request):
-    """Render the community property with survivorship page"""
-    return render(request, 'community-property-with-survivorship.html')
-
-# IV. RECORDING & ACKNOWLEDGMENT
-def recording(request):
-    """Render the recording page"""
-    return render(request, 'recording.html')
-
-def recording_purpose(request):
-    """Render the recording purpose page"""
-    return render(request, 'recording-purpose.html')
-
-def recording_priority(request):
-    """Render the recording priority page"""
-    return render(request, 'recording-priority.html')
-
-def recording_exceptions(request):
-    """Render the recording exceptions page"""
-    return render(request, 'recording-exceptions.html')
-
-def acknowledgment(request):
-    """Render the acknowledgment page"""
-    return render(request, 'acknowledgment.html')
-
-def acknowledgment_purpose(request):
-    """Render the acknowledgment purpose page"""
-    return render(request, 'acknowledgment-purpose.html')
-
-def notary_requirements(request):
-    """Render the notary requirements page"""
-    return render(request, 'notary-requirements.html')
-
-# API endpoints for future use with the ML model
-def predict_value(request):
+def container_detail(request, slug):
     """
-    API endpoint that will integrate with ML model
-    Takes property inputs and returns predicted value
+    DYNAMIC VIEW: Render any container and its content
+    This replaces all the hardcoded individual page views
     """
-    if request.method == 'POST':
-        # TODO: Integrate with trained ML model
-        # For now, returns placeholder
-        return JsonResponse({
-            'predicted_value': 430000,
-            'confidence': 0.85,
-            'factors': {
-                'property_condition': 15,
-                'market_inventory': 25,
-                'job_growth': 40,
-                'neighborhood': 20
-            }
+    container = get_object_or_404(Container, slug=slug)
+    
+    # Ensure container has a badge_color (default to success if not set)
+    if not container.badge_color or container.badge_color == '':
+        container.badge_color = 'success'
+        container.save(update_fields=['badge_color'])
+    
+    # Get child containers (sub-containers)
+    children = container.sub_containers.all().order_by('order', 'title')
+    
+    # Get the single definition for this container
+    definition = container.definitions.first()
+    
+    # Determine page display color based on container hierarchy
+    # Sub-containers use parent container's color; root containers use their own
+    if container.parent:
+        page_display_color = container.parent.get_display_color()
+    else:
+        page_display_color = container.get_display_color()
+    
+    # Build children list - all sub-containers use this container's color
+    children_data = []
+    for child in children:
+        children_data.append({
+            'object': child,
+            'display_color': container.get_display_color(),
         })
     
+    # Increment definition view count if it exists
+    if definition:
+        definition.view_count += 1
+        definition.save(update_fields=['view_count'])
+    
+    # Get breadcrumb path
+    breadcrumb = []
+    current = container
+    while current:
+        breadcrumb.insert(0, current)
+        current = current.parent
+    
+    # Check if container is seen (but don't automatically mark it)
+    is_container_viewed = False
+    is_bookmarked = False
+    if request.user.is_authenticated:
+        is_container_viewed = ViewedTopic.objects.filter(
+            user=request.user,
+            topic_slug=slug
+        ).exists()
+        # Check if user has bookmarked this container
+        is_bookmarked = BookmarkedTopic.objects.filter(
+            user=request.user,
+            topic_slug=slug
+        ).exists()
+    
+    context = {
+        'container': container,
+        'children': children_data,
+        'definition': definition,
+        'breadcrumb': breadcrumb,
+        'page_title': container.title,
+        'page_display_color': page_display_color,
+        'is_container_viewed': is_container_viewed,
+        'is_bookmarked': is_bookmarked,
+    }
+    
+    return render(request, 'containers/container_detail.html', context)
+
+
+
+
+
+
+
+
+
+# ============ AUTHENTICATION VIEWS ============
+
+def register(request):
+    """User registration view"""
+    if request.user.is_authenticated:
+        return redirect('home')
+    
+    if request.method == 'POST':
+        form = UserRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, 'Account created successfully! Please log in.')
+            return redirect('login')
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
+    else:
+        form = UserRegistrationForm()
+    
+    return render(request, 'auth/register.html', {'form': form})
+
+
+def user_login(request):
+    """User login view"""
+    if request.user.is_authenticated:
+        return redirect('home')
+    
+    # Get referrer from GET parameter or HTTP_REFERER
+    referrer = request.GET.get('referrer', request.META.get('HTTP_REFERER', ''))
+    # Extract only the path from full URL (e.g., http://localhost:8000/definitions/ -> /definitions/)
+    if referrer.startswith('http'):
+        referrer = urlparse(referrer).path
+    
+    if request.method == 'POST':
+        form = UserLoginForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data['username']
+            password = form.cleaned_data['password']
+            remember_me = form.cleaned_data.get('remember_me', False)
+            referrer_from_form = form.cleaned_data.get('referrer', '')
+            
+            # Try to authenticate with username or email
+            user = authenticate(request, username=username, password=password)
+            if user is None:
+                # Try with email as username
+                try:
+                    user_obj = User.objects.get(email=username)
+                    user = authenticate(request, username=user_obj.username, password=password)
+                except User.DoesNotExist:
+                    pass
+            
+            if user is not None:
+                login(request, user)
+                
+                # Set session expiry based on remember_me
+                if remember_me:
+                    request.session.set_expiry(30 * 24 * 60 * 60)  # 30 days
+                else:
+                    request.session.set_expiry(0)  # Browser session
+                
+                messages.success(request, f'Welcome back, {user.first_name or user.username}!')
+                
+                # Redirect to referrer or next page or home
+                next_page = referrer_from_form or request.GET.get('next', 'home')
+                return redirect(next_page)
+            else:
+                messages.error(request, 'Invalid username/email or password.')
+    else:
+        form = UserLoginForm(initial={'referrer': referrer})
+    
+    return render(request, 'auth/login.html', {'form': form})
+
+
+def user_logout(request):
+    """User logout view"""
+    logout(request)
+    messages.success(request, 'You have been logged out successfully.')
+    
+    # Get referrer page
+    referrer = request.META.get('HTTP_REFERER', 'home')
+    
+    # If referrer is an admin/edit page, redirect to home instead
+    admin_edit_paths = ['/edit/', '/admin/', '/container/']
+    is_admin_page = any(path in referrer for path in admin_edit_paths)
+    
+    if is_admin_page:
+        return redirect('home')
+    
+    return redirect(referrer)
+
+
+@login_required(login_url='login')
+def profile(request):
+    """User profile view"""
+    try:
+        user_profile = request.user.profile
+    except UserProfile.DoesNotExist:
+        user_profile = UserProfile.objects.create(user=request.user)
+    
+    if request.method == 'POST':
+        form = UserProfileForm(request.POST, instance=user_profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Profile updated successfully!')
+            return redirect('profile')
+    else:
+        form = UserProfileForm(instance=user_profile)
+    
+    # Get user statistics
+    viewed_count = ViewedTopic.objects.filter(user=request.user).count()
+    bookmarked_count = BookmarkedTopic.objects.filter(user=request.user).count()
+    
+    context = {
+        'form': form,
+        'profile': user_profile,
+        'viewed_count': viewed_count,
+        'bookmarked_count': bookmarked_count,
+    }
+    
+    return render(request, 'auth/profile.html', context)
+
+
+def is_definition_seen(user, definition):
+    """Check if a definition is seen (not unseen)"""
+    # Seen if: ViewedTopic exists for the container AND UnseenDefinition does NOT exist
+    # Check using the container's slug, not the definition's slug
+    if definition.container:
+        is_viewed = ViewedTopic.objects.filter(user=user, topic_slug=definition.container.slug).exists()
+        is_unseen = UnseenDefinition.objects.filter(user=user, container=definition.container).exists()
+    else:
+        is_viewed = ViewedTopic.objects.filter(user=user, topic_slug=definition.slug).exists()
+        is_unseen = False
+    return is_viewed and not is_unseen
+
+
+def is_container_seen(user, container):
+    """Check if a container is seen (visited)"""
+    # Just check if ViewedTopic exists for this container
+    return ViewedTopic.objects.filter(user=user, topic_slug=container.slug).exists()
+
+
+def get_definition_status(user, definition):
+    """Get status of a definition: 'seen' or 'unseen'"""
+    return 'seen' if is_definition_seen(user, definition) else 'unseen'
+
+
+def build_raw_tree(user, container=None):
+    """Build raw tree structure without applying display statuses."""
+    if container is None:
+        roots = Container.objects.filter(parent__isnull=True).order_by('order', 'title')
+        return [build_raw_tree(user, c) for c in roots]
+
+    definitions = container.get_definitions()
+    def_list = []
+    for definition in definitions:
+        seen = is_definition_seen(user, definition)
+        def_list.append({
+            'id': f'def-{definition.id}',
+            'title': definition.slug,
+            'type': 'definition',
+            'definition_id': definition.id,
+            'container_slug': container.slug,
+            'definition_slug': definition.slug,
+            'self_seen': seen,
+            'is_complete': seen,
+        })
+
+    sub_container_list = [build_raw_tree(user, sub) for sub in container.get_sub_containers()]
+    self_seen = is_container_seen(user, container)
+
+    all_defs_complete = all(d['is_complete'] for d in def_list) if def_list else True
+    all_children_complete = all(c['is_complete'] for c in sub_container_list) if sub_container_list else True
+    is_complete = self_seen and all_defs_complete and all_children_complete
+
+    pending_count = (
+        sum(1 for d in def_list if not d['is_complete']) +
+        sum(c['pending_count'] for c in sub_container_list)
+    )
+
+    return {
+        'id': f'container-{container.id}',
+        'title': container.title,
+        'type': 'container',
+        'container_id': container.id,
+        'container_slug': container.slug,
+        'definitions': def_list,
+        'sub_containers': sub_container_list,
+        'pending_count': pending_count,
+        'self_seen': self_seen,
+        'is_complete': is_complete,
+    }
+
+
+def apply_display_status(node, ancestor_chain_complete=True):
+    """Apply display status (unseen/partial/seen) based on ancestor context."""
+    if node['type'] == 'definition':
+        if not node['self_seen']:
+            node['status'] = 'unseen'
+        elif ancestor_chain_complete:
+            node['status'] = 'seen'
+        else:
+            node['status'] = 'partial'
+        return node
+
+    if not node['self_seen']:
+        node['status'] = 'unseen'
+    elif node['is_complete'] and ancestor_chain_complete:
+        node['status'] = 'seen'
+    else:
+        node['status'] = 'partial'
+
+    child_chain_complete = ancestor_chain_complete and node['is_complete']
+
+    node['definitions'] = [apply_display_status(d, child_chain_complete) for d in node['definitions']]
+    node['sub_containers'] = [apply_display_status(c, child_chain_complete) for c in node['sub_containers']]
+    return node
+
+
+def build_container_tree(user, container=None):
+    """
+    Build tree where each node is independent:
+    - unseen (gray): this node itself is unseen
+    - partial (white): this node is seen but cannot be gold (incomplete subtree or ancestor chain)
+    - seen (gold): this node is seen, entire subtree is complete, and all ancestors are complete
+    """
+    if container is None:
+        roots = build_raw_tree(user, None)
+        return [apply_display_status(root, True) for root in roots]
+
+    return apply_display_status(build_raw_tree(user, container), True)
+
+
+@login_required(login_url='login')
+def learning_progress(request):
+    """View user's learning progress with expandable tree"""
+    # Build the tree structure
+    tree = build_container_tree(request.user)
+    
+    context = {
+        'tree': tree,
+    }
+    
+    return render(request, 'auth/learning_progress.html', context)
+
+
+def mark_definition_unseen_recursive(user, definition):
+    """Mark a definition's container as unseen."""
+    if definition.container:
+        UnseenDefinition.objects.get_or_create(user=user, container=definition.container)
+
+
+def mark_container_unseen_recursive(user, container):
+    """
+    Mark this container and its entire subtree as unseen.
+    - remove ViewedTopic for this container
+    - mark this container's definitions unseen
+    - recurse into child containers
+    """
+    # Make THIS container unseen
+    ViewedTopic.objects.filter(user=user, topic_slug=container.slug).delete()
+
+    # Mark direct definitions unseen
+    for definition in container.get_definitions():
+        mark_definition_unseen_recursive(user, definition)
+
+    # Recurse into child containers
+    for sub_container in container.get_sub_containers():
+        mark_container_unseen_recursive(user, sub_container)
+
+
+@login_required(login_url='login')
+@csrf_protect
+def mark_unseen_api(request):
+    """API endpoint to mark a definition or container as unseen"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    try:
+        data = json.loads(request.body)
+        item_type = data.get('type')  # 'definition' or 'container'
+        item_id = data.get('id')
+        
+        if not item_type or not item_id:
+            return JsonResponse({"error": "Missing type or id"}, status=400)
+        
+        if item_type == 'definition':
+            definition = Definition.objects.get(id=item_id)
+            mark_definition_unseen_recursive(request.user, definition)
+            return JsonResponse({"success": True, "message": f"Marked '{definition.slug}' as unseen"})
+        
+        elif item_type == 'container':
+            container = Container.objects.get(id=item_id)
+            mark_container_unseen_recursive(request.user, container)
+            return JsonResponse({"success": True, "message": f"Marked '{container.title}' and all children as unseen"})
+        
+        else:
+            return JsonResponse({"error": "Invalid type"}, status=400)
+    
+    except Definition.DoesNotExist:
+        return JsonResponse({"error": "Definition not found"}, status=404)
+    except Container.DoesNotExist:
+        return JsonResponse({"error": "Container not found"}, status=404)
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+
+@login_required(login_url='login')
+def reset_progress_api(request):
+    """API endpoint to reset all learning progress (mark everything as unseen)"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    try:
+        # Delete ALL ViewedTopic records for this user
+        ViewedTopic.objects.filter(user=request.user).delete()
+        
+        # Delete ALL existing UnseenDefinition records for this user
+        UnseenDefinition.objects.filter(user=request.user).delete()
+        
+        # Create UnseenDefinition for ALL containers (mark all as unseen)
+        all_containers = Container.objects.all()
+        for container in all_containers:
+            UnseenDefinition.objects.get_or_create(user=request.user, container=container)
+        
+        unseen_count = UnseenDefinition.objects.filter(user=request.user).count()
+        
+        return JsonResponse({
+            "success": True, 
+            "message": f"All learning progress has been reset ({unseen_count} containers marked unseen)"
+        })
+    
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+
+@login_required(login_url='login')
+def toggle_container_status_api(request):
+    """API endpoint to toggle a container between seen and unseen"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    try:
+        data = json.loads(request.body)
+        container_slug = data.get('container_slug')
+        
+        if not container_slug:
+            return JsonResponse({"error": "Missing container_slug"}, status=400)
+        
+        container = Container.objects.get(slug=container_slug)
+        
+        # Check if currently viewed
+        is_currently_viewed = ViewedTopic.objects.filter(
+            user=request.user,
+            topic_slug=container_slug
+        ).exists()
+        
+        if is_currently_viewed:
+            # Mark as unseen
+            ViewedTopic.objects.filter(user=request.user, topic_slug=container_slug).delete()
+            UnseenDefinition.objects.get_or_create(user=request.user, container=container)
+            new_status = 'unseen'
+        else:
+            # Mark as seen
+            ViewedTopic.objects.get_or_create(
+                user=request.user,
+                topic_slug=container_slug,
+                defaults={'topic_title': container.title}
+            )
+            UnseenDefinition.objects.filter(user=request.user, container=container).delete()
+            new_status = 'seen'
+        
+        return JsonResponse({
+            "success": True,
+            "new_status": new_status,
+            "message": f"Container marked as {new_status}"
+        })
+    
+    except Container.DoesNotExist:
+        return JsonResponse({"error": "Container not found"}, status=404)
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+
+@login_required(login_url='login')
+def my_bookmarks(request):
+    """View user's bookmarked topics"""
+    all_bookmarks = BookmarkedTopic.objects.filter(user=request.user).order_by('-bookmarked_at')
+    
+    # Separate bookmarks into containers and definitions
+    container_bookmarks = []
+    definition_bookmarks = []
+    
+    for bookmark in all_bookmarks:
+        # Check if it's a container
+        if Container.objects.filter(slug=bookmark.topic_slug).exists():
+            container_bookmarks.append(bookmark)
+        else:
+            definition_bookmarks.append(bookmark)
+    
+    context = {
+        'all_bookmarks': all_bookmarks,
+        'container_bookmarks': container_bookmarks,
+        'definition_bookmarks': definition_bookmarks,
+        'bookmarks': all_bookmarks,  # For backward compatibility
+    }
+    
+    return render(request, 'auth/my_bookmarks.html', context)
+
+
+@login_required(login_url='login')
+def toggle_bookmark(request, topic_slug):
+    """Toggle bookmark for a topic"""
+    if request.method == 'POST':
+        try:
+            # Get topic_title from POST body
+            topic_title = ''
+            if request.content_type == 'application/json':
+                try:
+                    data = json.loads(request.body)
+                    topic_title = data.get('topic_title', '')
+                except json.JSONDecodeError:
+                    topic_title = request.POST.get('topic_title', '')
+            else:
+                topic_title = request.POST.get('topic_title', '')
+            
+            if not topic_title:
+                # Try to get from topic_slug if no title provided
+                topic_title = topic_slug.replace('-', ' ').title()
+            
+            bookmark, created = BookmarkedTopic.objects.get_or_create(
+                user=request.user,
+                topic_slug=topic_slug,
+                defaults={
+                    'topic_title': topic_title,
+                    'notes': ''  # Database requires notes field (from migration)
+                }
+            )
+            
+            if not created:
+                # Already exists, delete it
+                bookmark.delete()
+                is_bookmarked = False
+                message = 'Topic removed from bookmarks.'
+            else:
+                is_bookmarked = True
+                message = 'Topic added to bookmarks!'
+            
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': True,
+                    'is_bookmarked': is_bookmarked,
+                    'message': message
+                })
+            else:
+                messages.success(request, message)
+                return redirect(request.META.get('HTTP_REFERER', 'home'))
+        except Exception as e:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({
+                    'success': False,
+                    'error': str(e)
+                }, status=400)
+            else:
+                messages.error(request, f'Error: {str(e)}')
+                return redirect(request.META.get('HTTP_REFERER', 'home'))
+    
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+
+
+@login_required(login_url='login')
+def delete_bookmark(request, bookmark_id):
+    """Delete a bookmarked topic"""
+    bookmark = get_object_or_404(BookmarkedTopic, id=bookmark_id, user=request.user)
+    
+    if request.method == 'POST':
+        bookmark.delete()
+        message = f'Bookmark for "{bookmark.topic_title}" has been deleted.'
+        
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'message': message
+            })
+        else:
+            messages.success(request, message)
+            return redirect('my_bookmarks')
+    
+    context = {'bookmark': bookmark}
+    return render(request, 'auth/confirm_delete_bookmark.html', context)
+
+
+def track_topic_view(request, topic_slug, topic_title):
+    """Track when a user views a topic (called via AJAX)"""
+    if request.user.is_authenticated and request.method == 'POST':
+        topic, created = ViewedTopic.objects.get_or_create(
+            user=request.user,
+            topic_slug=topic_slug,
+            defaults={'topic_title': topic_title}
+        )
+        
+        if not created:
+            # Update view count and last viewed time
+            topic.view_count += 1
+            topic.save(update_fields=['view_count', 'last_viewed'])
+        
+        return JsonResponse({'success': True})
+    
+    return JsonResponse({'success': False})
+
+
+# ============ DATABASE-DRIVEN DEFINITIONS & SEARCH ============
+
+def search_definitions_api(request):
+    """API endpoint for live search - returns JSON results for containers only"""
+    import json
+    from django.http import JsonResponse
+    
+    query = request.GET.get('q', '').strip()
+    
+    if not query or len(query) < 2:
+        return JsonResponse({'results': []})
+    
+    # Search containers by title or description
+    containers = Container.objects.filter(
+        Q(title__icontains=query) |
+        Q(description__icontains=query)
+    ).distinct().order_by('title')[:20]
+    
+    results = [
+        {
+            'title': container.title,
+            'description': container.description or '',
+            'url': f'/definitions/{container.slug}/'
+        }
+        for container in containers
+    ]
+    
+    return JsonResponse({'results': results})
+
+
+def search_definitions(request):
+    """Search containers by title or description"""
+    form = SearchForm(request.GET)
+    results = []
+    query = ''
+    
+    if form.is_valid():
+        query = form.cleaned_data.get('query', '')
+        
+        if query:
+            # Search containers by title or description
+            results = Container.objects.filter(
+                Q(title__icontains=query) |
+                Q(description__icontains=query)
+            ).distinct().order_by('title')
+            
+            # Track the search if user is authenticated
+            if request.user.is_authenticated:
+                ViewedTopic.objects.get_or_create(
+                    user=request.user,
+                    topic_slug=f'search-{query}',
+                    defaults={'topic_title': f'Search: {query}'}
+                )
+    
+    context = {
+        'form': form,
+        'results': results,
+        'query': query,
+        'result_count': len(results)
+    }
+    
+    return render(request, 'definitions/search_results.html', context)
+
+
+def definition_detail(request, container_slug, def_slug):
+    """View a single definition from the database"""
+    # Get container first
+    container = get_object_or_404(Container, slug=container_slug)
+    # Then get definition by container + slug
+    definition = get_object_or_404(Definition, container=container, slug=def_slug)
+    
+    # Increment definition view count
+    definition.view_count += 1
+    definition.save(update_fields=['view_count'])
+    
+    # Check if container is seen (but don't automatically mark it)
+    is_container_viewed = False
+    if request.user.is_authenticated:
+        is_container_viewed = ViewedTopic.objects.filter(
+            user=request.user,
+            topic_slug=definition.container.slug
+        ).exists()
+    
+    # Check if user has bookmarked this
+    is_bookmarked = False
+    if request.user.is_authenticated:
+        is_bookmarked = BookmarkedTopic.objects.filter(
+            user=request.user,
+            topic_slug=def_slug
+        ).exists()
+    
+    # Get related definitions
+    related = Definition.objects.filter(
+        container=container
+    ).exclude(slug=def_slug)[:5]
+    
+    # Get the color to display (from container)
+    display_color = definition.get_display_color()
+    
+    context = {
+        'definition': definition,
+        'container': container,
+        'is_bookmarked': is_bookmarked,
+        'related': related,
+        'display_color': display_color,
+        'is_container_viewed': is_container_viewed,
+    }
+    
+    return render(request, 'definitions/definition_detail.html', context)
+
+
+@login_required
+def edit_definition(request, container_slug, def_slug):
+    """Edit or delete a definition (staff only)"""
+    if not request.user.is_staff:
+        return redirect('home')
+    
+    container = get_object_or_404(Container, slug=container_slug)
+    definition = get_object_or_404(Definition, container=container, slug=def_slug)
+    
+    if request.method == 'POST':
+        action = request.POST.get('action', 'save')
+        
+        if action == 'delete':
+            definition.delete()
+            return redirect('container_detail', slug=container_slug)
+        else:
+            definition.definition = request.POST.get('definition', definition.definition)
+            definition.save()
+            
+            return redirect('container_detail', slug=container_slug)
+    
+    context = {
+        'definition': definition,
+        'container': container,
+        'container_names': mark_safe(json.dumps(list(Container.objects.values_list('title', flat=True)))),
+    }
+    
+    return render(request, 'definitions/edit_definition.html', context)
+
+
+# ============ EDIT MODE FOR DYNAMIC PAGES ============
+
+@login_required
+def edit_container(request, slug):
+    """Edit a container and its definitions"""
+    container = get_object_or_404(Container, slug=slug)
+    
+    # Color mapping for badges (Bootstrap color codes to hex colors)
+    COLOR_HEX_MAP = {
+        'primary': '#0d6efd',
+        'secondary': '#6c757d',
+        'success': '#198754',
+        'danger': '#dc3545',
+        'warning': '#ffc107',
+        'info': '#0dcaf0',
+        'light': '#f8f9fa',
+        'dark': '#212529',
+        'pink': '#d63384',
+        'indigo': '#6610f2',
+        'purple': '#6f42c1',
+        'orange': '#fd7e14',
+        'lime': '#32dd1c',
+        'teal': '#20c997',
+        'cyan': '#17a2b8',
+        'navy': '#001f3f',
+        'maroon': '#800000',
+        'olive': '#808000',
+        'brown': '#a52a2a',
+        'rose': '#e91e63',
+    }
+    
+    # Check if user is staff
+    if not request.user.is_staff:
+        messages.error(request, "You don't have permission to edit this page.")
+        return redirect('home')
+    
+    # Get the definition early so it's available for POST handling
+    definition = container.definitions.first()
+    
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        
+        if action == 'edit_container':
+            container.title = request.POST.get('title', container.title)
+            container.description = request.POST.get('description', container.description)
+            badge_color = request.POST.get('badge_color', container.badge_color).strip()
+            if badge_color:
+                container.badge_color = badge_color
+            container.save()
+            
+            messages.success(request, f"Container '{container.title}' updated successfully!")
+        
+        elif action == 'add_definition':
+            # Check if container already has a definition
+            if container.definitions.exists():
+                messages.error(request, "This container already has a definition. Please edit the existing one.")
+            else:
+                def_text = request.POST.get('def_definition', '').strip()
+                
+                if not def_text:
+                    messages.error(request, "Definition is required.")
+                else:
+                    slug_def = container.title.lower().replace(' ', '-')
+                    Definition.objects.create(
+                        container=container,
+                        slug=slug_def,
+                        definition=def_text
+                    )
+                    messages.success(request, f"Definition added for '{container.title}' successfully!")
+        
+        elif action == 'add_container':
+            title = request.POST.get('cont_title', '').strip()
+            # Sub-container automatically inherits parent's category
+            category = container.category
+            description = request.POST.get('cont_description', '').strip()
+            
+            if not title:
+                messages.error(request, "Title is required.")
+            elif Container.objects.filter(title__iexact=title).exists():
+                messages.error(request, f"A container named '{title}' already exists. Please choose a different name.")
+            else:
+                # For sub-containers, include parent slug to ensure uniqueness
+                # Remove special characters and replace spaces with hyphens
+                title_slug = re.sub(r'[^a-z0-9\s-]', '', title.lower())
+                title_slug = re.sub(r'\s+', '-', title_slug.strip())
+                title_slug = re.sub(r'-+', '-', title_slug)  # Replace multiple hyphens with single
+                
+                if container.parent:
+                    slug_cont = f"{container.slug}-{title_slug}"
+                else:
+                    slug_cont = title_slug
+                
+                # Ensure slug is unique
+                base_slug = slug_cont
+                counter = 1
+                while Container.objects.filter(slug=slug_cont).exists():
+                    slug_cont = f"{base_slug}-{counter}"
+                    counter += 1
+                
+                Container.objects.create(
+                    title=title,
+                    slug=slug_cont,
+                    category=category,
+                    description=description,
+                    parent=container
+                )
+                messages.success(request, f"Sub-container '{title}' created successfully!")
+        
+        elif action == 'delete_definition':
+            definition_id = request.POST.get('definition_id')
+            try:
+                definition = Definition.objects.get(id=definition_id, container=container)
+                definition_title = definition.container.title if definition.container else 'Unknown'
+                definition.delete()
+                messages.success(request, f"Definition for '{definition_title}' deleted successfully!")
+            except Definition.DoesNotExist:
+                messages.error(request, "Definition not found.")
+        
+        elif action == 'delete_container':
+            container_id = request.POST.get('container_id')
+            try:
+                sub_container = Container.objects.get(id=container_id, parent=container)
+                container_title = sub_container.title
+                sub_container.delete()
+                messages.success(request, f"Sub-container '{container_title}' deleted successfully!")
+            except Container.DoesNotExist:
+                messages.error(request, "Sub-container not found.")
+        
+        return redirect('edit_container', slug=slug)
+    
+    sub_containers = container.sub_containers.all().order_by('order', 'title')
+    
+    # Check if this is a sub-container
+    is_subcontainer = container.parent is not None
+    
+    # Prepare container color hex for display
+    container.container_color_hex = COLOR_HEX_MAP.get(container.badge_color, '#6c757d')
+    
+    # Get used colors - exclude this container's color and default 'success'
+    used_colors = set()
+    available_color_choices = []
+    
+    if not is_subcontainer:
+        used_colors = set(
+            Container.objects.filter(parent__isnull=True).exclude(
+                id=container.id  # Exclude current container so it can keep its color
+            ).exclude(
+                badge_color='success'
+            ).values_list('badge_color', flat=True).distinct()
+        )
+        
+        # Get available colors
+        # Exclude 'success' (green) as it's the default website color
+        available_color_choices = [
+            (color_code, color_label) 
+            for color_code, color_label in Container.BADGE_COLOR_CHOICES 
+            if color_code not in used_colors and color_code != 'success'
+        ]
+    
+    context = {
+        'container': container,
+        'definition': definition,
+        'sub_containers': sub_containers,
+        'is_subcontainer': is_subcontainer,
+        'color_choices': Container.BADGE_COLOR_CHOICES,
+        'available_color_choices': available_color_choices,
+        'color_hex_map': COLOR_HEX_MAP,
+        'container_color_hex': COLOR_HEX_MAP.get(container.badge_color, '#6c757d'),
+        'container_names': mark_safe(json.dumps(list(Container.objects.values_list('title', flat=True)))),
+    }
+    return render(request, 'edit_container.html', context)
+
+
+@login_required
+def edit_definitions_page(request):
+    """Manage top-level containers"""
+    if not request.user.is_staff:
+        messages.error(request, "You don't have permission to access this page.")
+        return redirect('definitions')
+    
+    # Color mapping for badges (Bootstrap color codes to hex colors)
+    COLOR_HEX_MAP = {
+        'primary': '#0d6efd',
+        'secondary': '#6c757d',
+        'success': '#198754',
+        'danger': '#dc3545',
+        'warning': '#ffc107',
+        'info': '#0dcaf0',
+        'light': '#f8f9fa',
+        'dark': '#212529',
+        'pink': '#d63384',
+        'indigo': '#6610f2',
+        'purple': '#6f42c1',
+        'orange': '#fd7e14',
+        'lime': '#32dd1c',
+        'teal': '#20c997',
+        'cyan': '#17a2b8',
+        'navy': '#001f3f',
+        'maroon': '#800000',
+        'olive': '#808000',
+        'brown': '#a52a2a',
+        'rose': '#e91e63',
+    }
+    
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        
+        if action == 'add_container':
+            title = request.POST.get('title', '').strip()
+            description = request.POST.get('description', '').strip()
+            badge_color = request.POST.get('badge_color', 'success').strip()
+            
+            if not title:
+                messages.error(request, "Title is required.")
+            elif Container.objects.filter(title__iexact=title, parent__isnull=True).exists():
+                messages.error(request, f"A container named '{title}' already exists. Please choose a different name.")
+            else:
+                # Auto-generate slug from title - remove special characters and replace spaces
+                title_slug = re.sub(r'[^a-z0-9\s-]', '', title.lower())
+                title_slug = re.sub(r'\s+', '-', title_slug.strip())
+                title_slug = re.sub(r'-+', '-', title_slug)  # Replace multiple hyphens with single
+                slug = title_slug
+                
+                if Container.objects.filter(slug=slug, parent__isnull=True).exists():
+                    messages.error(request, f"A container with slug '{slug}' already exists.")
+                else:
+                    # Create container with the selected color
+                    container_obj = Container.objects.create(
+                        title=title,
+                        slug=slug,
+                        category=title,  # Category equals the title
+                        description=description,
+                        badge_color=badge_color,
+                        parent=None
+                    )
+                    messages.success(request, f"Container '{title}' created successfully with color assigned!")
+        
+        elif action == 'edit_container':
+            container_id = request.POST.get('container_id')
+            try:
+                container = Container.objects.get(id=container_id, parent__isnull=True)
+                container.title = request.POST.get('title', container.title)
+                container.description = request.POST.get('description', container.description)
+                badge_color = request.POST.get('badge_color', container.badge_color).strip()
+                if badge_color:
+                    container.badge_color = badge_color
+                container.save()
+                messages.success(request, f"Container '{container.title}' updated successfully!")
+            except Container.DoesNotExist:
+                messages.error(request, "Container not found.")
+        
+        elif action == 'delete_container':
+            container_id = request.POST.get('container_id')
+            try:
+                container = Container.objects.get(id=container_id, parent__isnull=True)
+                title = container.title
+                container.delete()
+                messages.success(request, f"Container '{title}' deleted successfully!")
+            except Container.DoesNotExist:
+                messages.error(request, "Container not found.")
+        
+        elif action == 'reorder_containers':
+            # Handle AJAX reorder request
+            import json
+            try:
+                data = json.loads(request.POST.get('order_data', '[]'))
+                for index, container_id in enumerate(data):
+                    Container.objects.filter(id=container_id).update(order=index)
+                return JsonResponse({'success': True, 'message': 'Order updated successfully'})
+            except Exception as e:
+                return JsonResponse({'success': False, 'message': str(e)}, status=400)
+        
+        return redirect('edit_definitions_page')
+    
+    # Check if this is an AJAX reorder request
+    if request.method == 'POST' and request.POST.get('action') == 'reorder_containers':
+        import json
+        try:
+            data = json.loads(request.POST.get('order_data', '[]'))
+            for index, container_id in enumerate(data):
+                Container.objects.filter(id=container_id).update(order=index)
+            return JsonResponse({'success': True, 'message': 'Order updated successfully'})
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)}, status=400)
+    
+    containers = Container.objects.filter(parent__isnull=True).order_by('order', 'title')
+    
+    # Prepare containers with color values from the container itself
+    for container in containers:
+        container_color = container.get_display_color()
+        container.definition_color_hex = COLOR_HEX_MAP.get(container_color, '#6c757d')
+        container.definition_color_code = container_color
+        # Get the display name for the color
+        color_label = dict(Container.BADGE_COLOR_CHOICES).get(container_color, 'Success')
+        container.definition_color_display = color_label
+    
+    # Get used colors from Container.badge_color (only top-level containers)
+    used_colors = set(
+        Container.objects.filter(parent__isnull=True).exclude(
+            badge_color='success'  # success is default, can be reused
+        ).values_list('badge_color', flat=True).distinct()
+    )
+    
+    # Get available colors - all colors minus those assigned to other containers
+    # Exclude 'success' (green) as it's the default website color
+    available_color_choices = [
+        (color_code, color_label) 
+        for color_code, color_label in Container.BADGE_COLOR_CHOICES 
+        if color_code not in used_colors and color_code != 'success'
+    ]
+    
+    context = {
+        'containers': containers,
+        'color_choices': Container.BADGE_COLOR_CHOICES,
+        'available_color_choices': available_color_choices,
+        'color_hex_map': COLOR_HEX_MAP,
+    }
+    return render(request, 'edit_definitions_page.html', context)
+

@@ -6,13 +6,125 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Real Estate Explainer{% endblock %}</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="{% static 'css/styles.css' %}" rel="stylesheet">
     {% block extra_css %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}default-theme{% endblock %}">
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'home' %}">
+                Real Estate Explainer
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'definitions' %}">Definitions</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'simulator' %}">Property Value Simulator</a>
+                    </li>
+                    
+                    <!-- Live Search Bar -->
+                    <li class="nav-item ms-3">
+                        <div class="live-search-container navbar-search">
+                            <input type="text" id="live-search-input" class="form-control" placeholder="Search definitions..." autocomplete="off">
+                            <div id="live-search-dropdown"></div>
+                        </div>
+                    </li>
+                    
+                    {% if user.is_authenticated %}
+                        <!-- Logged-in user menu -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle"></i> {{ user.first_name|default:user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                                <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-cog"></i> Profile</a></li>
+                                <li><a class="dropdown-item" href="{% url 'learning_progress' %}"><i class="fas fa-chart-line"></i> Learning Progress</a></li>
+                                <li><a class="dropdown-item" href="{% url 'my_bookmarks' %}"><i class="fas fa-bookmark"></i> My Bookmarks</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <!-- Anonymous user menu -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">Login</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
     {% block content %}{% endblock %}
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/live-search.js' %}"></script>
+    
+    <!-- Login/Logout alerts: fixed position on left, auto-dismiss after 12 seconds -->
+    <!-- Duplicate name alerts: center position, auto-dismiss after 12 seconds -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const alertElements = document.querySelectorAll('.alert');
+            
+            alertElements.forEach(function(alert) {
+                const messageText = alert.textContent.trim();
+                
+                // Check if this is a login/logout message
+                if (messageText.includes('Logged out') || messageText.includes('logged out') || 
+                    messageText.includes('Welcome') || messageText.includes('welcome')) {
+                    
+                    // Apply fixed positioning on left side
+                    alert.style.position = 'fixed';
+                    alert.style.left = '20px';
+                    alert.style.top = '20px';
+                    alert.style.width = '350px';
+                    alert.style.zIndex = '9999';
+                    alert.style.boxShadow = '0 4px 6px rgba(0,0,0,0.1)';
+                    
+                    // Auto-dismiss after 12 seconds
+                    setTimeout(function() {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    }, 12000);
+                }
+                // Check if this is a duplicate name alert
+                else if (messageText.includes('already exists')) {
+                    
+                    // Apply fixed positioning on left side
+                    alert.style.position = 'fixed';
+                    alert.style.left = '20px';
+                    alert.style.top = '20px';
+                    alert.style.width = '350px';
+                    alert.style.zIndex = '9999';
+                    alert.style.boxShadow = '0 4px 6px rgba(0,0,0,0.1)';
+                    
+                    // Auto-dismiss after 12 seconds
+                    setTimeout(function() {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    }, 12000);
+                }
+            });
+        });
+    </script>
+    
     {% block extra_js %}{% endblock %}
 </body>
 </html>

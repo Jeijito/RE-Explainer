@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% load definition_filters %}
+
+{% block title %}{{ container.title }} - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Breadcrumb Navigation -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{% url 'definitions' %}">Definitions</a>
+            </li>
+            {% for bc in breadcrumb %}
+                {% if forloop.last %}
+                    <li class="breadcrumb-item active" aria-current="page">
+                        {{ bc.title }}
+                    </li>
+                {% else %}
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'container_view' bc.slug %}">{{ bc.title }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </nav>
+
+    <!-- Container Header with Status Dashboard -->
+    <div class="row mb-5">
+        <div class="col-md-8">
+            <h1>{{ container.title }}</h1>
+        </div>
+        {% if user.is_authenticated %}
+        <div class="col-md-4">
+            <div class="status-dashboard">
+                <div class="status-card">
+                    <div class="status-label">Status:</div>
+                    <div class="status-value" id="status-display">
+                        {% if is_container_viewed %}
+                            <span class="status-badge status-seen">SEEN</span>
+                        {% else %}
+                            <span class="status-badge status-unseen">UNSEEN</span>
+                        {% endif %}
+                    </div>
+                    <button id="toggle-status-btn" class="btn btn-sm btn-outline-primary mt-2">
+                        Toggle Status
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Child Containers Section -->
+    {% if has_children %}
+        <div class="row mb-5">
+            <div class="col-md-12">
+                <h2>Topics</h2>
+                <div class="row">
+                    {% for child in children %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 border-primary">
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ child.title }}</h5>
+                                    {% if child.description %}
+                                        <p class="card-text">{{ child.description }}</p>
+                                    {% endif %}
+                                    <a href="{% url 'container_view' child.slug %}" class="btn btn-primary">
+                                        Explore <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Definition Section -->
+    {% if has_definition %}
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                        <h3 class="mb-0">
+                            <i class="fas fa-book"></i> Definition
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <div>{{ definition.definition|format_definition }}</div>
+                        </div>
+
+                        <div class="mt-4">
+                            <span class="badge bg-secondary">{{ definition.get_category_display }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% elif not has_children %}
+        <div class="alert alert-info" role="alert">
+            <i class="fas fa-info-circle"></i> This section has no content yet.
+        </div>
+    {% endif %}
+
+    <!-- Back Navigation -->
+    <div class="mt-5">
+        {% if breadcrumb|length > 1 %}
+            {% with parent_breadcrumb=breadcrumb|slice:"-2:-1" %}
+                {% if parent_breadcrumb %}
+                    <a href="{% url 'container_view' parent_breadcrumb.0.slug %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </a>
+                {% endif %}
+            {% endwith %}
+        {% endif %}
+        <a href="{% url 'definitions' %}" class="btn btn-secondary">
+            <i class="fas fa-home"></i> Definitions Home
+        </a>
+    </div>
+</div>
+
+<style>
+    .status-dashboard {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 15px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-card {
+        text-align: center;
+    }
+
+    .status-label {
+        font-size: 0.9rem;
+        color: #666;
+        font-weight: 600;
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .status-seen {
+        background-color: #ffd700;
+        color: #333;
+    }
+
+    .status-unseen {
+        background-color: #d3d3d3;
+        color: #333;
+    }
+
+    #toggle-status-btn {
+        font-weight: 600;
+        border-width: 2px;
+        transition: all 0.2s ease;
+    }
+
+    #toggle-status-btn:hover {
+        background-color: #0d6efd;
+        color: white;
+    }
+</style>
+
+<script>
+    document.getElementById('toggle-status-btn').addEventListener('click', async function(e) {
+        e.preventDefault();
+        
+        const containerSlug = '{{ container.slug }}';
+        
+        try {
+            const response = await fetch('{% url "toggle_container_status_api" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+                body: JSON.stringify({
+                    container_slug: containerSlug,
+                })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                // Update the status display
+                const statusDisplay = document.getElementById('status-display');
+                if (data.new_status === 'seen') {
+                    statusDisplay.innerHTML = '<span class="status-badge status-seen">SEEN</span>';
+                } else {
+                    statusDisplay.innerHTML = '<span class="status-badge status-unseen">UNSEEN</span>';
+                }
+            } else {
+                alert('Error: ' + data.error);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to toggle status');
+        }
+    });
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Container - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <h1><i class="fas fa-folder"></i> {{ action }} Container</h1>
+            <hr>
+
+            <form method="post" class="needs-validation">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="title" name="title" 
+                           value="{% if container %}{{ container.title }}{% endif %}" required>
+                    <small class="form-text text-muted">e.g., "Estates", "Deeds", "Encumbrances"</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="slug" class="form-label">Slug <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="slug" name="slug" 
+                           value="{% if container %}{{ container.slug }}{% endif %}" required>
+                    <small class="form-text text-muted">URL-friendly name (auto-generated if blank)</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="4">{% if container %}{{ container.description }}{% endif %}</textarea>
+                    <small class="form-text text-muted">Brief description of this container</small>
+                </div>
+
+                <div class="d-grid gap-2 d-sm-flex justify-content-sm-end">
+                    <a href="{% url 'admin_containers' %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> {{ action }} Container
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

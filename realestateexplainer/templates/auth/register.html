@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<header>
+    <div class="container">
+        <h1>Create Your Account</h1>
+        <p>Join our community and start your real estate learning journey</p>
+    </div>
+</header>
+
+<div class="container">
+    <div class="section">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2>Register</h2>
+                <p class="text-muted">Fill in the form below to create your account</p>
+
+                <form method="POST" class="auth-form">
+                    {% csrf_token %}
+
+                    <div class="form-group mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group mb-3" style="flex: 1; margin-right: 10px;">
+                            <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group mb-3" style="flex: 1;">
+                            <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+                        {{ form.password1 }}
+                        <small class="form-text text-muted d-block mt-1">
+                            Password must be at least 8 characters long and include a mix of letters and numbers.
+                        </small>
+                        {% if form.password1.errors %}
+                            <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}
+                            <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn-option w-100" style="display: block; text-align: center;">Create Account</button>
+                </form>
+
+                <p class="text-center mt-4">
+                    Already have an account? <a href="{% url 'login' %}" class="link-primary">Log in here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .auth-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 500px;
+        padding: 40px 20px;
+    }
+
+    .auth-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        padding: 40px;
+        width: 100%;
+        max-width: 450px;
+    }
+
+    .auth-card h2 {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+        color: #2c3e50;
+    }
+
+    .auth-form input {
+        margin-bottom: 5px;
+    }
+
+    .form-row {
+        display: flex;
+        gap: 10px;
+    }
+
+    .form-row .form-group {
+        flex: 1;
+    }
+
+    @media (max-width: 600px) {
+        .auth-card {
+            padding: 30px 20px;
+        }
+
+        .form-row {
+            flex-direction: column;
+        }
+
+        .form-row .form-group {
+            margin-right: 0 !important;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load definition_filters %}
+
+{% block title %}Edit {{ container.title }} - Definition{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'definitions' %}">Definitions</a></li>
+            <li class="breadcrumb-item active" aria-current="page"><a href="{% url 'container_detail' slug=container.slug %}">{{ container.title }}</a></li>
+        </ol>
+    </nav>
+
+    <h1 class="mb-4">Edit Definition: {{ container.title }}</h1>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" class="form">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="definition" class="form-label">Definition</label>
+                    <textarea class="form-control" id="definition" name="definition" rows="10" required data-autocomplete="definition">{{ definition.definition }}</textarea>
+                    <small class="form-text text-muted d-block mb-2" style="margin-top: 5px;">Use /*container_name*/ to reference other containers. Start typing /*name to see suggestions.</small>
+                    <small class="form-text text-muted d-block"><strong>Formatting:</strong> Use <code>-</code> for bullet points, <code>/b text /b</code> for bold, <code>[text]</code> for italic</small>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a href="{% url 'container_detail' slug=container.slug %}" class="btn btn-secondary">Cancel</a>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">Delete Definition</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Delete Definition</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the definition for <strong>{{ container.title }}</strong>?</p>
+                    <p class="text-danger">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'js/definition-autocomplete.js' %}"></script>
+<script>
+    // Container data for autocomplete - initialize immediately after script loads
+    const containerNamesData = {{ container_names|safe }};
+    
+    // Give the external script a moment to load, then initialize
+    setTimeout(function() {
+        if (typeof ContainerAutocomplete !== 'undefined' && Array.isArray(containerNamesData)) {
+            ContainerAutocomplete.init(containerNamesData);
+        }
+    }, 100);
+</script>
+</script>
+{% endblock %}

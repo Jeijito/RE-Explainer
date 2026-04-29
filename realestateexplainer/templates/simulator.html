@@ -3,19 +3,966 @@
 {% block title %}ML Simulator - Real Estate Explainer{% endblock %}
 
 {% block content %}
-<div class="container" style="padding-top: 15px;">
-    <a href="{% url 'home' %}" class="btn-option" style="display: inline-block; margin-bottom: 20px;">Back to Menu</a>
-</div>
 
-<header>
-    <div class="container">
-        <h1>Property Value Simulator</h1>
-    </div>
-</header>
+<style>
+    /* Page-specific styling for simulator */
+    header {
+        background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
+        color: white;
+        padding: 40px 0;
+        margin-bottom: 30px;
+    }
+
+    header h1 {
+        margin: 0 0 10px 0;
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+
+    header p {
+        margin: 0;
+        opacity: 0.95;
+        font-size: 1.1rem;
+    }
+
+    .simulator-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        max-width: 900px;
+    }
+
+    /* Form styling */
+    .simulator-form {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    fieldset {
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 20px;
+        background: #fafafa;
+    }
+
+    fieldset legend {
+        font-weight: 600;
+        font-size: 15px;
+        padding: 0 10px;
+        color: #2c3e50;
+    }
+
+    fieldset div {
+        margin-bottom: 15px;
+    }
+
+    fieldset div:last-child {
+        margin-bottom: 0;
+    }
+
+    label {
+        display: block;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 6px;
+        font-size: 0.95rem;
+    }
+
+    small {
+        color: #666;
+        font-size: 0.85rem;
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    select, input[type="number"], input[type="hidden"] {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.95rem;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+    select:focus, input[type="number"]:focus {
+        outline: none;
+        border-color: #27ae60;
+        box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.1);
+    }
+
+    input[type="number"]:hover {
+        border-color: #27ae60;
+    }
+
+    button[type="submit"],
+    button[type="button"] {
+        width: 100%;
+        padding: 10px 12px;
+        background-color: #27ae60;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+        margin-top: 5px;
+    }
+
+    button[type="submit"]:hover,
+    button[type="button"]:hover {
+        background-color: #229954;
+        box-shadow: 0 2px 6px rgba(39, 174, 96, 0.3);
+        transform: translateY(-1px);
+    }
+
+    button[type="submit"]:active,
+    button[type="button"]:active {
+        transform: translateY(0);
+    }
+
+    /* Details/collapsible section */
+    details {
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        padding: 15px;
+        background: #fafafa;
+        margin-bottom: 20px;
+    }
+
+    details summary {
+        cursor: pointer;
+        font-weight: 600;
+        padding: 0;
+        color: #27ae60;
+        user-select: none;
+    }
+
+    details summary:hover {
+        color: #1e8449;
+    }
+
+    details[open] summary {
+        margin-bottom: 15px;
+    }
+
+    /* Results section */
+    #resultsSection {
+        display: none;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 20px;
+        background: white;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    #resultsSection h3 {
+        margin: 0 0 20px 0;
+        font-size: 1.3rem;
+        color: #2c3e50;
+        border-bottom: 2px solid #27ae60;
+        padding-bottom: 10px;
+    }
+
+    #resultsSection > div {
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    #resultsSection > div:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .result-box {
+        padding: 12px;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        background: #f9f9f9;
+    }
+
+    .result-box p {
+        margin: 5px 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #27ae60;
+    }
+
+    .result-box small {
+        display: block;
+        margin-bottom: 8px;
+        color: #666;
+    }
+
+    #whyExplanation {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: #555;
+    }
+
+    /* Out of range warning */
+    #outOfRangeWarning {
+        display: none;
+        margin-top: 10px;
+        padding: 12px;
+        background-color: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        color: #856404;
+    }
+
+    #outOfRangeWarning strong {
+        color: #d39e00;
+    }
+
+    /* Loading and error states */
+    #loadingDiv {
+        display: none;
+        text-align: center;
+        padding: 40px 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    #loadingDiv p {
+        font-size: 1rem;
+        color: #666;
+        margin: 0;
+    }
+
+    #errorDiv {
+        display: none;
+        padding: 12px;
+        border: 1px solid #dc3545;
+        border-radius: 4px;
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+
+    #initialDiv {
+        padding: 60px 30px;
+        text-align: center;
+        color: #999;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    #initialDiv p {
+        margin: 0;
+        font-size: 1.05rem;
+    }
+
+    /* Back button */
+    .back-button {
+        display: inline-block;
+        margin-bottom: 20px;
+        padding: 8px 16px !important;
+        background-color: #6c757d !important;
+        color: white !important;
+        border-radius: 4px !important;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .back-button:hover {
+        background-color: #5a6268 !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        header h1 {
+            font-size: 1.8rem;
+        }
+
+        .simulator-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        #initialDiv {
+            padding: 40px 20px;
+        }
+    }
+</style>
+
+<div class="container" style="padding-top: 15px;">
+    <a href="{% url 'home' %}" class="back-button">Back to Menu</a>
+</div>
 
 <div class="container">
-    <div class="section">
-        <p>Simulator will go here</p>
+    <div class="section" style="max-width: 900px;">
+        <div class="simulator-grid">
+            
+            <!-- LEFT PANEL: Selection & Controls -->
+            <div>
+                <form id="simulatorForm" class="simulator-form" style="padding: 20px;">
+                    {% csrf_token %}
+                    
+                    <!-- SELECTION INPUTS -->
+                    <fieldset style="margin-bottom: 25px;">
+                        <legend>Select Location & Date</legend>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label for="county">County:</label>
+                            <select id="county" name="county" required>
+                                <option value="">-- Select County --</option>
+                                {% for county in counties %}
+                                    <option value="{{ county }}"{% if selected_county == county %} selected{% endif %}>{{ county }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div style="margin-bottom: 5px;">
+                            <label for="date">Simulation Date:</label>
+                            <input type="hidden" id="date" name="date">
+                            <div id="dateDisplay" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; background: white;">
+                                -- Loading latest data --
+                            </div>
+                        </div>
+                        <small>Automatically uses the latest available data for this county.</small>
+                    </fieldset>
+                    
+                    <!-- MAIN MACRO CONTROLS -->
+                    <fieldset style="margin-bottom: 20px; border: none; padding: 0; background: none;">
+                        <legend style="padding: 0 0 10px 0; border-bottom: 2px solid #27ae60;">Global Market Conditions</legend>
+                        <small style="display: block; margin-bottom: 15px; margin-top: 10px;">National macroeconomic factors: Changing these updates conditions for all counties on the selected date.</small>
+                        
+                        <!-- Out-of-range warning banner -->
+                        <div id="outOfRangeWarning"></div>
+                        
+                        <div style="margin-top: 15px; margin-bottom: 15px;">
+                            <label>Mortgage Rate (%)</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>
+                                    <small>Baseline: <span id="baseline_mortgage_rate">--</span>%</small>
+                                    <input type="number" id="mortgage_rate" name="mortgage_rate" step="any">
+                                </div>
+                                <div>
+                                    <small id="range_mortgage_rate">Typical: --</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label>Inflation Year-over-Year (%)</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>
+                                    <small>Baseline: <span id="baseline_inflation_yoy">--</span>%</small>
+                                    <input type="number" id="inflation_yoy" name="inflation_yoy" step="any">
+                                </div>
+                                <div>
+                                    <small id="range_inflation_yoy">Typical: --</small>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                    
+                    <!-- LOCAL COUNTY CONTROLS -->
+                    <fieldset style="margin-bottom: 25px;">
+                        <legend>Local County Conditions</legend>
+                        <small style="display: block; margin-bottom: 10px;"><strong>County-specific factors:</strong> These changes affect only the selected county.</small>
+                        
+                        <div style="margin-top: 15px; margin-bottom: 15px;">
+                            <label>Median Income ($)</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>
+                                    <small>Baseline: $<span id="baseline_median_income">--</span></small>
+                                    <input type="number" id="median_income" name="median_income" step="any">
+                                </div>
+                                <div>
+                                    <small id="range_median_income">Typical: --</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label>Housing Growth (%)</label>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div>
+                                    <small>Baseline: <span id="baseline_housing_growth_pct">--</span>%</small>
+                                    <input type="number" id="housing_growth_pct" name="housing_growth_pct" step="any">
+                                </div>
+                                <div>
+                                    <small id="range_housing_growth_pct">Typical: --</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="button" id="resetBaselineBtn" style="margin-top: 10px;">
+                            Reset to Baseline Values
+                        </button>
+                    </fieldset>
+                    
+                    <!-- ADVANCED CONTROLS (Collapsed by default) -->
+                    <details style="margin-bottom: 20px;">
+                        <summary>Advanced Controls</summary>
+                        <fieldset style="margin-top: 15px;">
+                            
+                            <div style="margin-bottom: 15px;">
+                                <label>Population Growth (%)</label>
+                                <small>Baseline: <span id="baseline_population_growth_pct">--</span>%</small>
+                                <input type="number" id="population_growth_pct" name="population_growth_pct" step="any">
+                            </div>
+                            
+                            <div style="margin-bottom: 15px;">
+                                <label>Median Age (years)</label>
+                                <small>Baseline: <span id="baseline_median_age">--</span></small>
+                                <input type="number" id="median_age" name="median_age" step="any">
+                            </div>
+                            
+                            <div style="margin-bottom: 15px;">
+                                <label>Share 25-44 years (%)</label>
+                                <small>Baseline: <span id="baseline_share_25_44">--</span>%</small>
+                                <input type="number" id="share_25_44" name="share_25_44" step="any">
+                            </div>
+                            
+                            <div>
+                                <label>Share 65+ years (%)</label>
+                                <small>Baseline: <span id="baseline_share_65_plus">--</span>%</small>
+                                <input type="number" id="share_65_plus" name="share_65_plus" step="any">
+                            </div>
+                        </fieldset>
+                    </details>
+                    
+                    <button type="submit">
+                        Run Simulation
+                    </button>
+                </form>
+            </div>
+            
+            <!-- RIGHT PANEL: Results -->
+            <div>
+                <!-- Results Section -->
+                <div id="resultsSection">
+                    <h3>Prediction Results</h3>
+                    
+                    <div>
+                        <small>County:</small>
+                        <p style="margin: 5px 0; font-weight: bold;"><span id="resultCounty"></span></p>
+                    </div>
+                    
+                    <div>
+                        <small>Baseline Current ZHVI:</small>
+                        <p style="margin: 5px 0; font-size: 18px;">$<span id="resultZHVI"></span></p>
+                    </div>
+                    
+                    
+                    <div class="result-box">
+                        <small style="display: block; margin-bottom: 5px;">Scenario 3-Month Forecast:</small>
+                        <p style="margin: 0; font-size: 16px;">
+                            $<span id="scenarioProjectedZHVI"></span>
+                            <span id="scenarioChangePercent" style="margin-left: 10px; font-size: 14px;"></span>
+                        </p>
+                    </div>
+                    
+                    <div class="result-box">
+                        <small style="display: block; margin-bottom: 5px;">Scenario Impact:</small>
+                        <p style="margin: 5px 0; font-size: 18px;">
+                            <span id="dollarDifference"></span>
+                            <span id="percentDifference" style="margin-left: 10px; font-size: 14px;"></span>
+                        </p>
+                    </div>
+                    
+                    <div class="result-box" style="background-color: #f0fdf4 !important; border-color: #22c55e !important;">
+                        <small style="display: block; margin-bottom: 5px; font-weight: bold; color: #166534;">Why this result?</small>
+                        <p id="whyExplanation" style="margin: 5px 0; font-size: 14px; line-height: 1.6; color: #166534;"></p>
+                    </div>
+                    
+
+                </div>
+                
+                <!-- Loading State -->
+                <div id="loadingDiv">
+                    <p style="font-size: 16px;">Running simulation...</p>
+                </div>
+                
+                <!-- Error State -->
+                <div id="errorDiv"></div>
+                
+                <!-- Initial State -->
+                <div id="initialDiv">
+                    <p>Select a county and date, then adjust market conditions to see predictions.</p>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let globalRanges = {{ feature_ranges|safe }};
+    let countyRanges = globalRanges; // Will update per county
+    const countySelect = document.getElementById('county');
+    const dateInput = document.getElementById('date');
+    const dateDisplay = document.getElementById('dateDisplay');
+    const form = document.getElementById('simulatorForm');
+    const resetBtn = document.getElementById('resetBaselineBtn');
+    
+    // Fields that should be displayed as percent but stored as decimal in model
+    const PERCENT_AS_DECIMAL_FIELDS = ['housing_growth_pct', 'population_growth_pct'];
+    const NUMERIC_FIELDS = ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct', 
+                             'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus'];
+    
+    let baselineData = {};
+    let currentCounty = '';
+    
+    // Helper: set range label from feature_ranges
+    function setRangeLabel(labelId, field, asPercentDecimal = false) {
+        const info = countyRanges[field];
+        if (!info) return;
+        
+        let min = info.p25 || info.min;
+        let max = info.p75 || info.max;
+        
+        if (asPercentDecimal) {
+            min = min * 100;
+            max = max * 100;
+        }
+        
+        const elem = document.getElementById(labelId);
+        if (elem) {
+            elem.textContent = `Typical: ${min.toFixed(2)} - ${max.toFixed(2)}`;
+        }
+    }
+    
+    // Attach warning indicators to numeric inputs
+    let outOfRangeFields = new Set();
+    
+    function updateWarningBanner() {
+        const banner = document.getElementById('outOfRangeWarning');
+        if (outOfRangeFields.size > 0) {
+            banner.style.display = 'block';
+        } else {
+            banner.style.display = 'none';
+        }
+    }
+    
+    function attachOutOfRangeWarnings() {
+        NUMERIC_FIELDS.forEach(field => {
+            const elem = document.getElementById(field);
+            if (!elem) return;
+            
+            elem.addEventListener('input', function() {
+                const value = parseFloat(this.value);
+                if (isNaN(value)) {
+                    this.style.backgroundColor = '';
+                    outOfRangeFields.delete(field);
+                    updateWarningBanner();
+                    return;
+                }
+                
+                const info = countyRanges[field];
+                if (!info) return;
+                
+                let min = info.min;
+                let max = info.max;
+                let displayMin = min;
+                let displayMax = max;
+                
+                // For percent-as-decimal fields, user inputs are in percent (e.g., 1.2 for 1.2%)
+                // But model ranges are in decimal (0.012 for 1.2%)
+                if (PERCENT_AS_DECIMAL_FIELDS.includes(field)) {
+                    displayMin = min * 100;
+                    displayMax = max * 100;
+                }
+                
+                // Highlight if outside training range
+                if (value < min || value > max) {
+                    this.style.backgroundColor = '#fee8c3';
+                    this.title = `Outside historical range (${displayMin.toFixed(2)} - ${displayMax.toFixed(2)})`;
+                    outOfRangeFields.add(field);
+                } else {
+                    this.style.backgroundColor = '';
+                    this.title = '';
+                    outOfRangeFields.delete(field);
+                }
+                updateWarningBanner();
+            });
+        });
+    }
+    
+    // Load available dates for selected county and auto-select latest
+    async function loadAvailableDates() {
+        const county = countySelect.value;
+        if (!county) {
+            const dateDisplay = document.getElementById('dateDisplay');
+            if (dateDisplay) dateDisplay.textContent = '-- Select a county first --';
+            dateInput.value = '';
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/available-dates/?county=${encodeURIComponent(county)}`);
+            const result = await response.json();
+            
+            if (result.dates && result.dates.length > 0) {
+                // Auto-select latest date
+                const latestDate = result.dates[result.dates.length - 1];
+                dateInput.value = latestDate;
+                const year = latestDate.substring(0, 4);
+                const dateDisplay = document.getElementById('dateDisplay');
+                if (dateDisplay) dateDisplay.textContent = year;
+                
+                // Trigger baseline load
+                loadBaselineValues();
+            }
+        } catch (err) {
+            console.error('Error loading dates:', err);
+            const dateDisplay = document.getElementById('dateDisplay');
+            if (dateDisplay) dateDisplay.textContent = '-- Error loading data --';
+        }
+    }
+    
+    // Load county-specific feature ranges
+    async function loadCountyRanges() {
+        const county = countySelect.value;
+        if (!county) return;
+        
+        try {
+            const response = await fetch(`/api/county-ranges/?county=${encodeURIComponent(county)}`);
+            const result = await response.json();
+            
+            if (result.ranges) {
+                countyRanges = result.ranges;
+                
+                // Update all range displays
+                setRangeLabel('range_mortgage_rate', 'mortgage_rate');
+                setRangeLabel('range_inflation_yoy', 'inflation_yoy');
+                setRangeLabel('range_median_income', 'median_income');
+                setRangeLabel('range_housing_growth_pct', 'housing_growth_pct', true);
+                setRangeLabel('range_population_growth_pct', 'population_growth_pct', true);
+                
+                // Update advanced ranges if they exist
+                if (document.getElementById('range_median_age')) {
+                    setRangeLabel('range_median_age', 'median_age');
+                }
+                if (document.getElementById('range_share_25_44')) {
+                    setRangeLabel('range_share_25_44', 'share_25_44');
+                }
+                if (document.getElementById('range_share_65_plus')) {
+                    setRangeLabel('range_share_65_plus', 'share_65_plus');
+                }
+            }
+        } catch (err) {
+            console.error('Error loading county ranges:', err);
+        }
+    }
+    
+    // Initialize range labels and attach warnings
+    setRangeLabel('range_mortgage_rate', 'mortgage_rate');
+    setRangeLabel('range_inflation_yoy', 'inflation_yoy');
+    setRangeLabel('range_median_income', 'median_income');
+    setRangeLabel('range_housing_growth_pct', 'housing_growth_pct', true);
+    setRangeLabel('range_population_growth_pct', 'population_growth_pct', true);
+    attachOutOfRangeWarnings();
+    
+    // When county changes, load available dates and county-specific ranges
+    async function loadBaselineValues() {
+        const county = countySelect.value;
+        const date = dateInput.value;
+        
+        if (!county || !date) {
+            document.getElementById('resultsSection').style.display = 'none';
+            return;
+        }
+        
+        try {
+            // Call backend API to get baseline values for this county/date
+            const response = await fetch('{% url "predict_api" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    county: county,
+                    date: date,
+                    get_baseline: true  // Signal backend to return baseline values
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (!result.error && result.baseline_values) {
+                baselineData = result.baseline_values;
+                
+                // Display baseline values
+                document.getElementById('baseline_mortgage_rate').textContent = 
+                    baselineData.mortgage_rate?.toFixed(2) || '--';
+                document.getElementById('baseline_inflation_yoy').textContent = 
+                    baselineData.inflation_yoy?.toFixed(2) || '--';
+                document.getElementById('baseline_median_income').textContent = 
+                    baselineData.median_income ? baselineData.median_income.toLocaleString() : '--';
+                document.getElementById('baseline_housing_growth_pct').textContent = 
+                    baselineData.housing_growth_pct ? (baselineData.housing_growth_pct * 100).toFixed(2) : '--';
+                document.getElementById('baseline_population_growth_pct').textContent = 
+                    baselineData.population_growth_pct ? (baselineData.population_growth_pct * 100).toFixed(2) : '--';
+                document.getElementById('baseline_median_age').textContent = 
+                    baselineData.median_age?.toFixed(1) || '--';
+                document.getElementById('baseline_share_25_44').textContent = 
+                    baselineData.share_25_44?.toFixed(2) || '--';
+                document.getElementById('baseline_share_65_plus').textContent = 
+                    baselineData.share_65_plus?.toFixed(2) || '--';
+                
+                // Prefill form fields with baseline values
+                document.getElementById('mortgage_rate').value = baselineData.mortgage_rate || '';
+                document.getElementById('inflation_yoy').value = baselineData.inflation_yoy || '';
+                document.getElementById('median_income').value = baselineData.median_income || '';
+                document.getElementById('housing_growth_pct').value = baselineData.housing_growth_pct ? (baselineData.housing_growth_pct * 100) : '';
+                document.getElementById('population_growth_pct').value = baselineData.population_growth_pct ? (baselineData.population_growth_pct * 100) : '';
+                document.getElementById('median_age').value = baselineData.median_age || '';
+                document.getElementById('share_25_44').value = baselineData.share_25_44 || '';
+                document.getElementById('share_65_plus').value = baselineData.share_65_plus || '';
+            }
+        } catch (err) {
+            console.error('Error loading baseline values:', err);
+        }
+    }
+    
+    // Reset to baseline values
+    function resetToBaseline() {
+        if (Object.keys(baselineData).length === 0) return;
+        
+        document.getElementById('mortgage_rate').value = baselineData.mortgage_rate || '';
+        document.getElementById('inflation_yoy').value = baselineData.inflation_yoy || '';
+        document.getElementById('median_income').value = baselineData.median_income || '';
+        document.getElementById('housing_growth_pct').value = baselineData.housing_growth_pct ? (baselineData.housing_growth_pct * 100) : '';
+        document.getElementById('population_growth_pct').value = baselineData.population_growth_pct ? (baselineData.population_growth_pct * 100) : '';
+        document.getElementById('median_age').value = baselineData.median_age || '';
+        document.getElementById('share_25_44').value = baselineData.share_25_44 || '';
+        document.getElementById('share_65_plus').value = baselineData.share_65_plus || '';
+    }
+    
+    // Generate explanation for why the price changed
+    function generateWhyExplanation(currentData, baseline) {
+        const explanations = [];
+        const changes = [];
+        
+        const fieldExplanations = {
+            mortgage_rate: {
+                increase: 'Higher mortgage rates make monthly payments more expensive, reducing buyer affordability. Fewer people can qualify for loans, and those in the market lower their budgets. This softens demand, especially in expensive areas.',
+                decrease: 'Lower mortgage rates mean cheaper monthly payments. More people can qualify for loans, and buyers compete more aggressively. Rising demand typically pushes prices up.',
+                effect_up: 'Effect: usually pushes prices down or slows growth.',
+                effect_down: 'Effect: usually pushes prices up.'
+            },
+            inflation_yoy: {
+                increase: 'Higher inflation means everyday costs rise, leaving households with less money for housing. Uncertainty increases and borrowing becomes more expensive. This often creates downward pressure on prices.',
+                decrease: 'Lower inflation helps households feel less squeezed. Markets become more stable and buying conditions improve. This can help prices increase.',
+                effect_up: 'Effect: often puts downward pressure on prices or slows growth.',
+                effect_down: 'Effect: can help prices increase.'
+            },
+            median_income: {
+                increase: 'Higher median income means people can afford larger payments. Buyers can compete for more expensive homes, strengthening local demand.',
+                decrease: 'Lower median income weakens affordability. Buyers lower budgets or delay purchases altogether.',
+                effect_up: 'Effect: usually pushes prices up.',
+                effect_down: 'Effect: usually pushes prices down.'
+            },
+            housing_growth_pct: {
+                increase: 'Rising housing growth often means the area is expanding and attracting attention. Stronger neighborhoods attract more buyers, and demand can rise faster than supply.',
+                decrease: 'Falling housing growth can signal a weaker market. Buyer confidence falls as the area looks less attractive.',
+                effect_up: 'Effect: often pushes prices up.',
+                effect_down: 'Effect: often pushes prices down or reduces growth.'
+            },
+            population_growth_pct: {
+                increase: 'More people need housing, increasing both rental and buyer demand. Competition for homes rises.',
+                decrease: 'Fewer people competing for homes weakens demand.',
+                effect_up: 'Effect: usually pushes prices up.',
+                effect_down: 'Effect: usually pushes prices down or slows appreciation.'
+            },
+            median_age: {
+                increase: 'An older population can be less attractive to first-time buyers. Turnover may slow and demand growth may cool.',
+                decrease: 'A younger population means more working-age households and potential buyers entering the market. Demand can become more active.',
+                effect_up: 'Effect: can put downward pressure on prices.',
+                effect_down: 'Effect: can help prices increase.'
+            },
+            share_25_44: {
+                increase: 'More people in the prime homebuying years (25-44) increases household formation and demand for starter and family homes.',
+                decrease: 'Fewer prime-age buyers weakens demand.',
+                effect_up: 'Effect: usually pushes prices up.',
+                effect_down: 'Effect: usually pushes prices down or slows growth.'
+            },
+            share_65_plus: {
+                increase: 'More seniors can slow housing turnover and weaken demand in some markets.',
+                decrease: 'Fewer seniors can mean more working-age households, supporting stronger demand.',
+                effect_up: 'Effect: can slow price growth.',
+                effect_down: 'Effect: can help prices increase.'
+            }
+        };
+        
+        // Check each field for changes
+        const fieldsToCheck = ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct', 'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus'];
+        
+        let hasChanges = false;
+        fieldsToCheck.forEach(field => {
+            let current = currentData[field];
+            let base = baseline[field];
+            
+            if (current !== undefined && base !== undefined) {
+                if (Math.abs(current - base) > 0.001) {
+                    hasChanges = true;
+                    const direction = current > base ? 'increase' : 'decrease';
+                    const explanation = fieldExplanations[field][direction];
+                    const effect = fieldExplanations[field][direction === 'increase' ? 'effect_up' : 'effect_down'];
+                    
+                    if (explanation) {
+                        changes.push(explanation + ' ' + effect);
+                    }
+                }
+            }
+        });
+        
+        if (!hasChanges) {
+            return 'No variables were changed from baseline. The price forecast reflects current market conditions. Even with no changes, prices can still rise because the selected county has existing market momentum and demand.';
+        }
+        
+        // Combine explanations
+        if (changes.length === 1) {
+            return 'You changed one factor: ' + changes[0].toLowerCase();
+        } else if (changes.length === 2) {
+            return 'You made two changes: ' + changes[0].toLowerCase() + ' Additionally, ' + changes[1].toLowerCase();
+        } else {
+            let combined = 'You made ' + changes.length + ' changes to market conditions: ';
+            changes.forEach((change, index) => {
+                if (index === 0) {
+                    combined += change.toLowerCase();
+                } else if (index === changes.length - 1) {
+                    combined += ' Also, ' + change.toLowerCase();
+                } else {
+                    combined += ' ' + change.toLowerCase();
+                }
+            });
+            return combined;
+        }
+    }
+    
+    countySelect.addEventListener('change', function() {
+        currentCounty = this.value;
+        loadAvailableDates();  // This will auto-set latest date and load baseline
+        loadCountyRanges();    // This will update county-specific ranges
+        
+        // Track county view
+        if (this.value) {
+            fetch('/api/track-county/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({county: this.value})
+            }).catch(err => console.error('Error tracking county:', err));
+        }
+    });
+    resetBtn.addEventListener('click', resetToBaseline);
+    
+    // Initialize if county is pre-selected on page load
+    if (countySelect.value) {
+        currentCounty = countySelect.value;
+        loadAvailableDates();
+        loadCountyRanges();
+        
+        // Track pre-selected county
+        fetch('/api/track-county/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({county: countySelect.value})
+        }).catch(err => console.error('Error tracking county:', err));
+    }
+    
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = {
+            county: formData.get('county'),
+            date: formData.get('date'),
+            mortgage_rate: formData.get('mortgage_rate') ? parseFloat(formData.get('mortgage_rate')) : null,
+            inflation_yoy: formData.get('inflation_yoy') ? parseFloat(formData.get('inflation_yoy')) : null,
+            housing_growth_pct: formData.get('housing_growth_pct') ? parseFloat(formData.get('housing_growth_pct')) : null,
+            population_growth_pct: formData.get('population_growth_pct') ? parseFloat(formData.get('population_growth_pct')) : null,
+            median_income: formData.get('median_income') ? parseFloat(formData.get('median_income')) : null,
+            median_age: formData.get('median_age') ? parseFloat(formData.get('median_age')) : null,
+            share_25_44: formData.get('share_25_44') ? parseFloat(formData.get('share_25_44')) : null,
+            share_65_plus: formData.get('share_65_plus') ? parseFloat(formData.get('share_65_plus')) : null,
+        };
+        
+        // Convert percent-as-decimal fields: divide by 100 to convert from percent to decimal
+        PERCENT_AS_DECIMAL_FIELDS.forEach(field => {
+            if (data[field] !== null && data[field] !== undefined) {
+                data[field] = data[field] / 100.0;
+            }
+        });
+        
+        // Remove null values
+        Object.keys(data).forEach(key => {
+            if (data[key] === null) delete data[key];
+        });
+        
+        document.getElementById('loadingDiv').style.display = 'block';
+        document.getElementById('resultsSection').style.display = 'none';
+        document.getElementById('initialDiv').style.display = 'none';
+        document.getElementById('errorDiv').style.display = 'none';
+        
+        try {
+            // Get CSRF token
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            
+            const response = await fetch('/api/predict/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            document.getElementById('loadingDiv').style.display = 'none';
+            
+            if (result.error) {
+                document.getElementById('errorDiv').style.display = 'block';
+                document.getElementById('errorDiv').textContent = 'Error: ' + result.error;
+            } else {
+                // Display results
+                document.getElementById('resultCounty').textContent = result.county;
+                document.getElementById('resultZHVI').textContent = result.baseline_zhvi.toLocaleString('en-US', {maximumFractionDigits: 0});
+                
+                const scenarioProj = result.scenario_projected_zhvi_after_3mo || result.baseline_zhvi;
+                const scenarioPct = result.scenario_pred_3mo_pct_change || 0;
+                
+                document.getElementById('scenarioProjectedZHVI').textContent = scenarioProj.toLocaleString('en-US', {maximumFractionDigits: 0});
+                document.getElementById('scenarioChangePercent').textContent = scenarioPct >= 0 ? '+' + scenarioPct.toFixed(2) + '%' : scenarioPct.toFixed(2) + '%';
+                
+                const dollarDiff = result.difference_in_projected_zhvi || 0;
+                const pctDiff = result.difference_pct_points || 0;
+                document.getElementById('dollarDifference').textContent = dollarDiff >= 0 ? '+$' + dollarDiff.toLocaleString('en-US', {maximumFractionDigits: 0}) : '-$' + Math.abs(dollarDiff).toLocaleString('en-US', {maximumFractionDigits: 0});
+                document.getElementById('percentDifference').textContent = pctDiff >= 0 ? '(+' + pctDiff.toFixed(2) + ' pp)' : '(' + pctDiff.toFixed(2) + ' pp)';
+                
+                // Generate explanation for why this result
+                let explanation = generateWhyExplanation(data, baselineData);
+                document.getElementById('whyExplanation').textContent = explanation;
+                
+                document.getElementById('resultsSection').style.display = 'block';
+            }
+        } catch (err) {
+            document.getElementById('loadingDiv').style.display = 'none';
+            document.getElementById('errorDiv').style.display = 'block';
+            document.getElementById('errorDiv').textContent = 'Error: ' + err.message;
+        }
+    });
+});
+</script>
+
 {% endblock %}

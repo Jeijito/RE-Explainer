@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Container - Admin{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="alert alert-warning" role="alert">
+                <i class="fas fa-exclamation-triangle"></i> <strong>Warning!</strong>
+            </div>
+
+            <h2>Delete Container?</h2>
+            <p class="lead">Are you sure you want to delete the container <strong>"{{ container.title }}"</strong>?</p>
+
+            {% if container.definitions.count > 0 %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-info-circle"></i> This container contains <strong>{{ container.definitions.count }}</strong> definition(s).
+                    Deleting this container will remove the container but keep the definitions.
+                </div>
+            {% endif %}
+
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <div class="d-grid gap-2 d-sm-flex justify-content-sm-start">
+                    <a href="{% url 'admin_containers' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Yes, Delete Container
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

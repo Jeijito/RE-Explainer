@@ -1,0 +1,582 @@
+{% extends "base.html" %}
+{% load definition_filters %}
+
+{% block title %}{{ container.title }} - Real Estate Explainer{% endblock %}
+
+{% block body_class %}detail-page{% endblock %}
+
+{% block extra_css %}
+<!-- Dynamic page theme based on definition badge color -->
+{% if display_color %}
+<style>
+    {% if display_color == 'primary' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #0d6efd !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #0d6efd !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #0d6efd !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #0b5ed7 !important; border-color: #0b5ed7 !important; }
+    {% elif display_color == 'warning' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #ffc107 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #ffc107 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #ffc107 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #ffb800 !important; border-color: #ffb800 !important; }
+    {% elif display_color == 'secondary' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #6c757d !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #6c757d !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #6c757d !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #5c636a !important; border-color: #5c636a !important; }
+    {% elif display_color == 'success' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #198754 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #198754 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #198754 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #157347 !important; border-color: #157347 !important; }
+    {% elif display_color == 'danger' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #dc3545 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #dc3545 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #dc3545 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #bb2d3b !important; border-color: #bb2d3b !important; }
+    {% elif display_color == 'info' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #0dcaf0 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #0dcaf0 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #0dcaf0 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #0aa2c0 !important; border-color: #0aa2c0 !important; }
+    {% elif display_color == 'light' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #f8f9fa !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #f8f9fa !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #f8f9fa !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #e2e6ea !important; border-color: #e2e6ea !important; }
+    {% elif display_color == 'dark' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #212529 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #212529 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #212529 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #16191c !important; border-color: #16191c !important; }
+    {% elif display_color == 'pink' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #ff1493 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #ff1493 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #ff1493 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #ff0080 !important; border-color: #ff0080 !important; }
+    {% elif display_color == 'indigo' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #6366f1 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #6366f1 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #6366f1 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #4f46e5 !important; border-color: #4f46e5 !important; }
+    {% elif display_color == 'purple' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #a78bfa !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #a78bfa !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #a78bfa !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #9370db !important; border-color: #9370db !important; }
+    {% elif display_color == 'orange' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #fd7e14 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #fd7e14 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #fd7e14 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #f96d00 !important; border-color: #f96d00 !important; }
+    {% elif display_color == 'lime' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #32cd32 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #32cd32 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #32cd32 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #00b300 !important; border-color: #00b300 !important; }
+    {% elif display_color == 'teal' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #20c997 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #20c997 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #20c997 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #1aa179 !important; border-color: #1aa179 !important; }
+    {% elif display_color == 'cyan' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #17a2b8 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #17a2b8 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #17a2b8 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #138496 !important; border-color: #138496 !important; }
+    {% elif display_color == 'navy' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #001f3f !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #001f3f !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #001f3f !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #001428 !important; border-color: #001428 !important; }
+    {% elif display_color == 'olive' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #808000 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #808000 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #808000 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #666600 !important; border-color: #666600 !important; }
+    {% elif display_color == 'maroon' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #c41e3a !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #c41e3a !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #c41e3a !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #991830 !important; border-color: #991830 !important; }
+    {% elif display_color == 'brown' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #8b4513 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #8b4513 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #8b4513 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #6b3410 !important; border-color: #6b3410 !important; }
+    {% elif display_color == 'rose' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-item, .dropdown-toggle { background-color: #e91e63 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #e91e63 !important; color: white !important; }
+        nav[aria-label="breadcrumb"] a { color: #e91e63 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #c2185b !important; border-color: #c2185b !important; }
+    {% endif %}
+</style>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <div class="section">
+        <div class="definition-wrapper">
+            <!-- Main Definition Content -->
+            <div class="definition-content-area">
+                <!-- Navigation -->
+                <div class="navigation-links mb-4">
+                    <a href="{% url 'definitions' %}" class="btn-option btn-sm">← Back to Definitions</a>
+                    <a href="{% url 'search_definitions' %}" class="btn-option btn-sm">Search</a>
+                </div>
+
+                <!-- Category Badge -->
+                <div class="mb-3">
+                    <span class="badge bg-info" style="font-size: 1rem; padding: 8px 12px;">
+                        {{ definition.get_category_display }}
+                    </span>
+                </div>
+
+                <!-- Status Dashboard (for container) -->
+                {% if user.is_authenticated %}
+                <div class="status-dashboard mb-4">
+                    <div class="status-card">
+                        <div class="status-label">Container Status:</div>
+                        <div class="status-value" id="status-display">
+                            {% if is_container_viewed %}
+                                <span class="status-badge status-seen" id="toggle-status-btn">SEEN</span>
+                            {% else %}
+                                <span class="status-badge status-unseen" id="toggle-status-btn">UNSEEN</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Main Definition -->
+                <div class="definition-main">
+                    <h2>Definition</h2>
+                    <div class="definition-text">{{ definition.definition|format_definition }}</div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="actions-section">
+                    {% if user.is_authenticated %}
+                        {% if is_bookmarked %}
+                            <button class="btn btn-danger btn-sm remove-bookmark" data-slug="{{ definition.slug }}" data-title="{{ container.title }}">
+                                ❤️ Bookmarked
+                            </button>
+                        {% else %}
+                            <button class="btn btn-outline-danger btn-sm add-bookmark" data-slug="{{ definition.slug }}" data-title="{{ container.title }}">
+                                ♡ Add to Bookmarks
+                            </button>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted"><small><a href="{% url 'login' %}">Login</a> to bookmark topics</small></p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="definition-sidebar">
+                {% if related %}
+                    <div class="sidebar-card">
+                        <h4>Related Definitions</h4>
+                        <div class="related-list">
+                            {% for related_def in related %}
+                                <a href="{% url 'definition_detail' container_slug=related_def.container.slug def_slug=related_def.slug %}" class="related-item">
+                                    <span class="related-title">{{ related_def.title }}</span>
+                                    <span class="related-arrow">→</span>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="sidebar-card">
+                    <h4>Quick Links</h4>
+                    <a href="{% url 'search_definitions' %}" class="btn-option d-block mb-2">Search Again</a>
+                    <a href="{% url 'definitions' %}" class="btn-option d-block">Browse All</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .definition-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 30px;
+        margin-top: 20px;
+    }
+
+    .definition-content-area {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .navigation-links {
+        display: flex;
+        gap: 10px;
+    }
+
+    .navigation-links .btn-sm {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+    }
+
+    .definition-main {
+        margin-bottom: 30px;
+        padding-bottom: 30px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .definition-main h2 {
+        color: #2c3e50;
+        font-size: 1.5rem;
+        margin-bottom: 15px;
+    }
+
+    .definition-text {
+        font-size: 1.1rem;
+        line-height: 1.8;
+        color: #444;
+    }
+
+    .key-points-section {
+        margin-bottom: 30px;
+        padding-bottom: 30px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .key-points-section h3 {
+        color: #2c3e50;
+        font-size: 1.3rem;
+        margin-bottom: 20px;
+    }
+
+    .key-points-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .key-point-item {
+        display: flex;
+        gap: 12px;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        color: #555;
+        line-height: 1.6;
+    }
+
+    .key-point-item i {
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .example-section {
+        margin-bottom: 30px;
+        padding-bottom: 30px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .example-section h3 {
+        color: #2c3e50;
+        font-size: 1.3rem;
+        margin-bottom: 15px;
+    }
+
+    .example-box {
+        background: #e8f5e9;
+        border-left: 4px solid #27ae60;
+        padding: 15px;
+        border-radius: 6px;
+    }
+
+    .example-box p {
+        color: #2c3e50;
+        margin: 0;
+        font-style: italic;
+        line-height: 1.7;
+    }
+
+    .actions-section {
+        margin-top: 30px;
+        display: flex;
+        gap: 10px;
+    }
+
+    .actions-section .btn {
+        flex: 1;
+        max-width: 200px;
+    }
+
+    /* Sidebar */
+    .definition-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .sidebar-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .sidebar-card h4 {
+        color: #2c3e50;
+        font-size: 1.1rem;
+        margin-bottom: 15px;
+        font-weight: 700;
+    }
+
+    .related-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .related-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        color: #27ae60;
+        text-decoration: none;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .related-item:hover {
+        background: #f0f8f5;
+        transform: translateX(5px);
+    }
+
+    .related-title {
+        font-weight: 500;
+        font-size: 0.95rem;
+    }
+
+    .related-arrow {
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .related-item:hover .related-arrow {
+        opacity: 1;
+    }
+
+    .sidebar-card .btn-option {
+        font-size: 0.9rem;
+        padding: 10px;
+    }
+
+    @media (max-width: 900px) {
+        .definition-wrapper {
+            grid-template-columns: 1fr;
+        }
+
+        .definition-sidebar {
+            grid-row: 2;
+        }
+
+        .actions-section .btn {
+            max-width: 100%;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .definition-content-area {
+            padding: 20px 15px;
+        }
+
+        .navigation-links {
+            flex-direction: column;
+        }
+
+        .navigation-links .btn-sm {
+            width: 100%;
+            text-align: center;
+        }
+
+        .definition-main h2,
+        .key-points-section h3,
+        .example-section h3 {
+            font-size: 1.2rem;
+        }
+
+        .actions-section {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const addBtn = document.querySelector('.add-bookmark');
+        const removeBtn = document.querySelector('.remove-bookmark');
+
+        if (addBtn) {
+            addBtn.addEventListener('click', toggleBookmark);
+        }
+
+        if (removeBtn) {
+            removeBtn.addEventListener('click', toggleBookmark);
+        }
+
+        function toggleBookmark(e) {
+            e.preventDefault();
+            const button = e.target;
+            const slug = button.dataset.slug;
+            const title = button.dataset.title;
+            const url = `/bookmark/${slug}/`;
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken'),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    topic_title: title
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    console.error('Error:', data.error || 'Unknown error');
+                    alert('Error: ' + (data.error || 'Failed to toggle bookmark'));
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                alert('Error: ' + error.message);
+            });
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Toggle status button handler
+        const toggleBtn = document.getElementById('toggle-status-btn');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                
+                const containerSlug = '{{ container.slug }}';
+                
+                try {
+                    const response = await fetch('{% url "toggle_container_status_api" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken'),
+                        },
+                        body: JSON.stringify({
+                            container_slug: containerSlug,
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        // Update the badge classes and text
+                        if (data.new_status === 'seen') {
+                            toggleBtn.textContent = 'SEEN';
+                            toggleBtn.classList.remove('status-unseen');
+                            toggleBtn.classList.add('status-seen');
+                        } else {
+                            toggleBtn.textContent = 'UNSEEN';
+                            toggleBtn.classList.remove('status-seen');
+                            toggleBtn.classList.add('status-unseen');
+                        }
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to toggle status');
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    .status-dashboard {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 12px 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-card {
+        text-align: center;
+    }
+
+    .status-label {
+        font-size: 0.8rem;
+        color: #666;
+        font-weight: 600;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .status-seen {
+        background-color: #ffd700;
+        color: #333;
+    }
+
+    .status-seen:hover {
+        background-color: #ffb700;
+        box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+    }
+
+    .status-unseen {
+        background-color: #ffff00;
+        color: #333;
+    }
+
+    .status-unseen:hover {
+        background-color: #ffeb3b;
+        box-shadow: 0 2px 8px rgba(255, 255, 0, 0.3);
+    }
+</style>
+{% endblock %}

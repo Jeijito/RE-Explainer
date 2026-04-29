@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - Real Estate Explainer{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h1><i class="fas fa-cog"></i> Admin Dashboard</h1>
+            <p class="text-muted">Manage definitions and containers for the Real Estate Explainer</p>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-folder"></i> Containers</h5>
+                    <p class="card-text">Organize content into sections</p>
+                    <h2 class="text-primary">{{ containers_count }}</h2>
+                    <a href="{% url 'admin_containers' %}" class="btn btn-primary mt-3">
+                        <i class="fas fa-list"></i> Manage Containers
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-book"></i> Definitions</h5>
+                    <p class="card-text">Real estate terms and concepts</p>
+                    <h2 class="text-success">{{ definitions_count }}</h2>
+                    <a href="{% url 'admin_definitions' %}" class="btn btn-success mt-3">
+                        <i class="fas fa-list"></i> Manage Definitions
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <h3 class="mb-3">Quick Actions</h3>
+            <div class="btn-group" role="group">
+                <a href="{% url 'admin_container_create' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-plus"></i> New Container
+                </a>
+                <a href="{% url 'admin_definition_create' %}" class="btn btn-outline-success">
+                    <i class="fas fa-plus"></i> New Definition
+                </a>
+                <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-home"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

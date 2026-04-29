@@ -1,0 +1,479 @@
+{% extends 'base.html' %}
+{% load definition_filters %}
+
+{% block title %}{{ container.title }} - Real Estate Definitions{% endblock %}
+
+{% block body_class %}detail-page{% endblock %}
+
+{% block extra_css %}
+<!-- Dynamic page theme based on container color -->
+{% if page_display_color %}
+<style>
+    {% if page_display_color == 'primary' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #0d6efd !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #0d6efd !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #0d6efd !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #0b5ed7 !important; border-color: #0b5ed7 !important; }
+    {% elif page_display_color == 'warning' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #ffc107 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #ffc107 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #ffc107 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #ffb800 !important; border-color: #ffb800 !important; }
+    {% elif page_display_color == 'secondary' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #6c757d !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #6c757d !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #6c757d !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #5c636a !important; border-color: #5c636a !important; }
+    {% elif page_display_color == 'success' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #198754 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #198754 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #198754 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #157347 !important; border-color: #157347 !important; }
+    {% elif page_display_color == 'danger' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #dc3545 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #dc3545 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #dc3545 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #bb2d3b !important; border-color: #bb2d3b !important; }
+    {% elif page_display_color == 'info' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #0dcaf0 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #0dcaf0 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #0dcaf0 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #0aa2c0 !important; border-color: #0aa2c0 !important; }
+    {% elif page_display_color == 'light' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #f8f9fa !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #f8f9fa !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #f8f9fa !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #e2e6ea !important; border-color: #e2e6ea !important; }
+    {% elif page_display_color == 'dark' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #212529 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #212529 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #212529 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #16191c !important; border-color: #16191c !important; }
+    {% elif page_display_color == 'pink' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #ff1493 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #ff1493 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #ff1493 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #ff0080 !important; border-color: #ff0080 !important; }
+    {% elif page_display_color == 'indigo' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #6366f1 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #6366f1 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #6366f1 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #4f46e5 !important; border-color: #4f46e5 !important; }
+    {% elif page_display_color == 'purple' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #a78bfa !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #a78bfa !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #a78bfa !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #9370db !important; border-color: #9370db !important; }
+    {% elif page_display_color == 'orange' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #fd7e14 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #fd7e14 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #fd7e14 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #f96d00 !important; border-color: #f96d00 !important; }
+    {% elif page_display_color == 'lime' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #32cd32 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #32cd32 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #32cd32 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #00b300 !important; border-color: #00b300 !important; }
+    {% elif page_display_color == 'teal' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #20c997 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #20c997 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #20c997 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #1aa179 !important; border-color: #1aa179 !important; }
+    {% elif page_display_color == 'cyan' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #17a2b8 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #17a2b8 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #17a2b8 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #138496 !important; border-color: #138496 !important; }
+    {% elif page_display_color == 'navy' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #001f3f !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #001f3f !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #001f3f !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #001428 !important; border-color: #001428 !important; }
+    {% elif page_display_color == 'olive' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #808000 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #808000 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #808000 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #666600 !important; border-color: #666600 !important; }
+    {% elif page_display_color == 'maroon' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #c41e3a !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #c41e3a !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #c41e3a !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #991830 !important; border-color: #991830 !important; }
+    {% elif page_display_color == 'brown' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #8b4513 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #8b4513 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #8b4513 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #6b3410 !important; border-color: #6b3410 !important; }
+    {% elif page_display_color == 'rose' %}
+        .navbar, .navbar-brand, .nav-link, .dropdown-menu, .dropdown-item, .dropdown-toggle { background-color: #e91e63 !important; color: #000 !important; }
+        .btn.btn-primary, .btn.btn-secondary, a.btn, a.btn-option { background-color: #e91e63 !important; color: white !important; }
+        .btn.btn-secondary, a.btn-secondary { color: #000 !important; }
+        nav[aria-label="breadcrumb"] a { color: #e91e63 !important; }
+        .btn.btn-primary:hover, .btn.btn-secondary:hover, .btn.btn-primary:focus, .btn.btn-secondary:focus, .btn.btn-primary:active, .btn.btn-secondary:active, .btn.btn-primary.active, .btn.btn-secondary.active, a.btn:hover, a.btn:focus, a.btn-option:hover, a.btn-option:focus, .nav-link:hover, .dropdown-item:hover, .dropdown-toggle:hover { background-color: #c2185b !important; border-color: #c2185b !important; }
+    {% endif %}
+</style>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Breadcrumb Navigation -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'definitions' %}">Definitions</a></li>
+            {% for bc in breadcrumb %}
+                {% if bc.id == container.id %}
+                    <li class="breadcrumb-item active" aria-current="page">{{ bc.title }}</li>
+                {% else %}
+                    <li class="breadcrumb-item"><a href="{% url 'container_detail' slug=bc.slug %}">{{ bc.title }}</a></li>
+                {% endif %}
+            {% endfor %}
+        </ol>
+    </nav>
+
+    <!-- Page Header with Status Dashboard -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>{{ container.title }}</h1>
+        </div>
+        
+        <div class="d-flex gap-3 align-items-center">
+            <!-- Status Dashboard -->
+            {% if user.is_authenticated %}
+            <div class="status-dashboard">
+                <div class="status-card">
+                    <div class="status-label">Status:</div>
+                    <div class="status-value" id="status-display">
+                        {% if is_container_viewed %}
+                            <span class="status-badge status-seen" id="toggle-status-btn">SEEN</span>
+                        {% else %}
+                            <span class="status-badge status-unseen" id="toggle-status-btn">UNSEEN</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Bookmark Button -->
+            {% if user.is_authenticated %}
+                {% if is_bookmarked %}
+                    <button class="btn btn-danger btn-sm remove-bookmark" data-slug="{{ container.slug }}" data-title="{{ container.title }}">
+                        📌 Bookmarked
+                    </button>
+                {% else %}
+                    <button class="btn btn-outline-danger btn-sm add-bookmark" data-slug="{{ container.slug }}" data-title="{{ container.title }}">
+                        📌 Add to Bookmarks
+                    </button>
+                {% endif %}
+            {% else %}
+                <p class="text-muted"><small><a href="{% url 'login' %}">Login</a> to bookmark topics</small></p>
+            {% endif %}
+            
+            <!-- Edit Button (Staff Only) -->
+            {% if user.is_staff %}
+                <a href="{% url 'edit_container' slug=container.slug %}" class="btn btn-primary btn-lg">
+                    Edit Page
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Definitions Section -->
+    {% if definition %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <h2 class="mb-4">Definition</h2>
+                
+                <div class="definition-section mb-5 p-4 border rounded bg-light">
+                    {% if user.is_staff %}
+                        <div class="mb-3">
+                            <a href="{% url 'edit_definition' container_slug=container.slug def_slug=definition.slug %}" class="btn btn-sm btn-warning">
+                                Edit
+                            </a>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="definition-text mb-3">
+                        <div>{{ definition.definition|format_definition }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info mt-4">
+            No definition yet. {% if user.is_staff %}<a href="{% url 'edit_container' slug=container.slug %}">Click here to add one.</a>{% endif %}
+        </div>
+    {% endif %}
+
+    <!-- Child Containers / Sub-Topics Section -->
+    {% if children %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <h2 class="mb-4">Sub-Topics</h2>
+                
+                <div class="row">
+                    {% for item in children %}
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100 shadow-sm hover-lift cursor-pointer card-{{ item.display_color }}" onclick="window.location.href='{% url 'container_detail' slug=item.object.slug %}'">
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ item.object.title }}</h5>
+                                    <p class="card-text text-muted">{{ item.object.description|truncatewords:20 }}</p>
+                                </div>
+
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Back Button (if has parent) -->
+    {% if container.parent %}
+        <div class="mt-5 mb-5">
+            <a href="{% url 'container_detail' slug=container.parent.slug %}" class="btn btn-secondary">
+                Back to {{ container.parent.title }}
+            </a>
+        </div>
+    {% else %}
+        <div class="mt-5 mb-5">
+            <a href="{% url 'definitions' %}" class="btn btn-secondary">
+                Back to Definitions
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+
+<style>
+    .hover-lift {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .status-dashboard {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 12px 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-card {
+        text-align: center;
+    }
+
+    .status-label {
+        font-size: 0.8rem;
+        color: #666;
+        font-weight: 600;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .status-seen {
+        background-color: #ffd700;
+        color: #333;
+    }
+
+    .status-seen:hover {
+        background-color: #ffb700;
+        box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+    }
+
+    .status-unseen {
+        background-color: #ffff00;
+        color: #333;
+    }
+
+    .status-unseen:hover {
+        background-color: #ffeb3b;
+        box-shadow: 0 2px 8px rgba(255, 255, 0, 0.3);
+    }
+
+    #toggle-status-btn {
+        font-weight: 600;
+        border-width: 2px;
+        transition: all 0.2s ease;
+        font-size: 0.85rem;
+        padding: 4px 10px;
+    }
+
+    #toggle-status-btn:hover {
+        background-color: #0d6efd !important;
+        color: white !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const toggleBtn = document.getElementById('toggle-status-btn');
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                
+                const containerSlug = '{{ container.slug }}';
+                
+                try {
+                    const response = await fetch('{% url "toggle_container_status_api" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken'),
+                        },
+                        body: JSON.stringify({
+                            container_slug: containerSlug,
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        // Update the badge classes and text
+                        if (data.new_status === 'seen') {
+                            toggleBtn.textContent = 'SEEN';
+                            toggleBtn.classList.remove('status-unseen');
+                            toggleBtn.classList.add('status-seen');
+                        } else {
+                            toggleBtn.textContent = 'UNSEEN';
+                            toggleBtn.classList.remove('status-seen');
+                            toggleBtn.classList.add('status-unseen');
+                        }
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Failed to toggle status');
+                }
+            });
+        }
+    });
+
+    // Bookmark toggle functionality
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function toggleBookmark(e) {
+        e.preventDefault();
+        const button = this;
+        const slug = button.dataset.slug;
+        const title = button.dataset.title;
+        const url = `/bookmark/${slug}/`;
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                topic_title: title
+            })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                const container = document.querySelector('.d-flex.gap-3.align-items-center');
+                const addBtn = container.querySelector('.add-bookmark');
+                const removeBtn = container.querySelector('.remove-bookmark');
+
+                if (data.is_bookmarked) {
+                    if (addBtn) addBtn.remove();
+                    if (!removeBtn) {
+                        const newBtn = document.createElement('button');
+                        newBtn.className = 'btn btn-danger btn-sm remove-bookmark';
+                        newBtn.dataset.slug = slug;
+                        newBtn.dataset.title = title;
+                        newBtn.innerHTML = '📌 Bookmarked';
+                        newBtn.addEventListener('click', toggleBookmark);
+                        container.insertBefore(newBtn, container.querySelector('a[href*="edit_container"]') || null);
+                    }
+                } else {
+                    if (removeBtn) removeBtn.remove();
+                    if (!addBtn) {
+                        const newBtn = document.createElement('button');
+                        newBtn.className = 'btn btn-outline-danger btn-sm add-bookmark';
+                        newBtn.dataset.slug = slug;
+                        newBtn.dataset.title = title;
+                        newBtn.innerHTML = '📌 Add to Bookmarks';
+                        newBtn.addEventListener('click', toggleBookmark);
+                        container.insertBefore(newBtn, container.querySelector('a[href*="edit_container"]') || null);
+                    }
+                }
+            } else {
+                console.error('Error:', data.error || 'Unknown error');
+            }
+        })
+        .catch(error => {
+            console.error('Fetch error:', error);
+            alert('Error: ' + error.message);
+        });
+    }
+
+    const addBtn = document.querySelector('.add-bookmark');
+    const removeBtn = document.querySelector('.remove-bookmark');
+
+    if (addBtn) {
+        addBtn.addEventListener('click', toggleBookmark);
+    }
+
+    if (removeBtn) {
+        removeBtn.addEventListener('click', toggleBookmark);
+    }
+</script>
+{% endblock %}
