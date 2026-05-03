@@ -10,7 +10,7 @@ from django.utils.safestring import mark_safe
 import json
 import re
 from urllib.parse import urlparse
-from .models import ViewedTopic, BookmarkedTopic, UserProfile, Definition, Container, CountySelection, UnseenDefinition
+from .models import ViewedTopic, BookmarkedTopic, UserProfile, Definition, Container, CountySelection, UnseenDefinition, CountyPolygon
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, SearchForm
 import sys
 from pathlib import Path
@@ -158,11 +158,36 @@ def simulator(request):
             county_obj.view_count += 1
             county_obj.save(update_fields=['view_count', 'last_viewed'])
     
+    # Get all counties from multiple sources
+    counties = set()
+    
+    # Add all counties from CountyPolygon (drawn areas)
+    from realestateexplainer.models import CountyPolygon
+    counties.update(CountyPolygon.objects.values_list('county', flat=True))
+    
+    # Add all counties from CountySelection (previously viewed)
+    counties.update(CountySelection.objects.values_list('county', flat=True))
+    
+    # Add default counties
+    default_counties = [
+        'Los Angeles', 'San Francisco', 'San Diego', 'Riverside', 'Fresno',
+        'Orange', 'Kern', 'Ventura', 'Sacramento', 'Stanislaus'
+    ]
+    counties.update(default_counties)
+    
+    # Try to get from PREDICTOR if available
+    if PREDICTOR:
+        try:
+            predictor_counties = PREDICTOR.get_counties()
+            counties.update(predictor_counties)
+        except Exception as e:
+            pass
+    
+    # Sort and convert to list
+    counties = sorted(list(counties))
+    
     context = {
-        'counties': [
-            'Los Angeles', 'San Francisco', 'San Diego', 'Riverside', 'Fresno',
-            'Orange', 'Kern', 'Ventura', 'Sacramento', 'Stanislaus'
-        ],
+        'counties': counties,
         'feature_ranges': {
             'mortgage_rate': {'min': 5.5, 'max': 8.5, 'mean': 7.0, 'p25': 6.5, 'p75': 7.5},
             'inflation_yoy': {'min': 2.0, 'max': 4.5, 'mean': 3.2, 'p25': 2.8, 'p75': 3.6},
@@ -175,7 +200,6 @@ def simulator(request):
     
     if PREDICTOR:
         try:
-            context['counties'] = PREDICTOR.get_counties()
             context['feature_ranges'] = PREDICTOR.get_feature_ranges()
         except Exception as e:
             pass
@@ -195,17 +219,23 @@ def track_county_view(request):
         if not county:
             return JsonResponse({"error": "County required"}, status=400)
         
+        # Strip whitespace from county name
+        county = county.strip()
+        
         county_obj, created = CountySelection.objects.get_or_create(
             county=county,
             defaults={'view_count': 1}
         )
         if not created:
             county_obj.view_count += 1
-            county_obj.save(update_fields=['view_count', 'last_viewed'])
+            county_obj.save()
         
         return JsonResponse({"success": True, "view_count": county_obj.view_count})
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=400)
+        import traceback
+        print(f"Error in track_county_view: {str(e)}")
+        traceback.print_exc()
+        return JsonResponse({"error": f"Server error: {str(e)}"}, status=500)
 
 
 def get_available_dates(request):
@@ -259,6 +289,78 @@ def get_county_ranges(request):
             'share_65_plus': {'min': 10, 'max': 25, 'mean': 17, 'p25': 14, 'p75': 20},
         }
     })
+
+
+def get_county_polygons(request):
+    """API endpoint to get all stored county polygons"""
+    if request.method != 'GET':
+        return JsonResponse({"error": "GET required"}, status=400)
+    
+    try:
+        polygons = CountyPolygon.objects.all().values('county', 'points')
+        polygon_dict = {p['county']: p['points'] for p in polygons}
+        return JsonResponse({"polygons": polygon_dict})
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+
+@csrf_protect
+def save_county_polygon(request):
+    """API endpoint to save or update a county polygon"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Admin access required"}, status=403)
+    
+    try:
+        data = json.loads(request.body)
+        county = data.get('county')
+        points = data.get('points')
+        
+        if not county or not points:
+            return JsonResponse({"error": "County and points required"}, status=400)
+        
+        polygon, created = CountyPolygon.objects.update_or_create(
+            county=county,
+            defaults={'points': points}
+        )
+        
+        return JsonResponse({
+            "success": True,
+            "created": created,
+            "county": county,
+            "points": points
+        })
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+
+@csrf_protect
+def delete_county_polygon(request):
+    """API endpoint to delete a county polygon"""
+    if request.method != 'POST':
+        return JsonResponse({"error": "POST required"}, status=400)
+    
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Admin access required"}, status=403)
+    
+    try:
+        data = json.loads(request.body)
+        county = data.get('county')
+        
+        if not county:
+            return JsonResponse({"error": "County required"}, status=400)
+        
+        polygon = CountyPolygon.objects.filter(county=county).delete()
+        
+        return JsonResponse({
+            "success": True,
+            "deleted": polygon[0] > 0,
+            "county": county
+        })
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
 
 
 @csrf_protect

@@ -311,3 +311,17 @@ class UnseenDefinition(models.Model):
 
     def __str__(self):
         return f"{self.user.username} marked {self.definition.slug} as unseen"
+
+
+class CountyPolygon(models.Model):
+    """Store SVG polygon coordinates for California counties on the map"""
+    county = models.CharField(max_length=100, unique=True)
+    points = models.TextField(help_text="SVG polygon points: 'x,y x,y x,y...'")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['county']
+
+    def __str__(self):
+        return self.county

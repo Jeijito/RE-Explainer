@@ -8,6 +8,9 @@ urlpatterns = [
     path('api/available-dates/', views.get_available_dates, name='get_available_dates'),
     path('api/county-ranges/', views.get_county_ranges, name='get_county_ranges'),
     path('api/track-county/', views.track_county_view, name='track_county_view'),
+    path('api/county-polygons/', views.get_county_polygons, name='get_county_polygons'),
+    path('api/save-county-polygon/', views.save_county_polygon, name='save_county_polygon'),
+    path('api/delete-county-polygon/', views.delete_county_polygon, name='delete_county_polygon'),
     
     # ============ DYNAMIC WIKIPEDIA-STYLE DEFINITIONS ============
     # Main definitions hub (shows all top-level containers)

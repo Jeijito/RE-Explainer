@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}ML Simulator - Real Estate Explainer{% endblock %}
 
 {% block content %}
 
 <style>
-    /* Page-specific styling for simulator */
     header {
         background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);
         color: white;
@@ -27,9 +27,10 @@
 
     .simulator-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 300px 600px 400px;
         gap: 30px;
-        max-width: 900px;
+        max-width: 100%;
+        align-items: start;
     }
 
     /* Form styling */
@@ -38,6 +39,157 @@
         border-radius: 8px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     }
+
+    /* Map Container */
+    .map-container {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        height: fit-content;
+    }
+
+    .map-container h3 {
+        margin: 0 0 15px 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        border-bottom: 2px solid #27ae60;
+        padding-bottom: 10px;
+    }
+
+    .county-map {
+        width: 100%;
+        height: 700px;
+        overflow: hidden;
+        background: #f5f5f5;
+        position: relative;
+        border-radius: 6px;
+    }
+
+    .map-controls {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 50;
+        display: flex;
+        gap: 8px;
+        background: white;
+        padding: 8px;
+        border-radius: 6px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .map-controls button[type="button"] {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin-top: 0;
+        background: #27ae60;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 18px;
+        font-weight: bold;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .map-inner {
+        position: relative;
+        display: inline-block;
+        width: max-content;
+        height: max-content;
+    }
+
+    .california-map {
+        width: auto;
+        height: auto;
+        max-width: none;
+        user-select: none;
+        pointer-events: none;
+        display: block;
+    }
+
+    .county-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+
+    .county-click-area {
+        fill: rgba(39, 174, 96, 0);
+        stroke: transparent;
+        stroke-width: 3;
+        cursor: pointer;
+        pointer-events: all;
+    }
+
+    .county-click-area:hover {
+        fill: rgba(39, 174, 96, 0.25);
+        stroke: #27ae60;
+    }
+
+    .map-controls button[type="button"]:hover {
+        background: #229954;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .map-controls button[type="button"]:active {
+        transform: scale(0.95);
+    }
+
+    .map-viewer {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        cursor: grab;
+        position: relative;
+    }
+
+    .map-viewer.panning {
+        cursor: grabbing;
+    }
+
+    .california-map {
+        width: auto;
+        height: auto;
+        max-width: none;
+        user-select: none;
+        pointer-events: none;
+        display: block;
+    }
+
+    .map-info {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        z-index: 10;
+        padding: 10px;
+        background: #f0fdf4;
+        border-left: 4px solid #27ae60;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        color: #166534;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .map-info.no-selection {
+        background: #fff3cd;
+        border-left-color: #ffc107;
+        color: #856404;
+    }
+
+    /* Form styling */
 
     fieldset {
         border: 1px solid #e0e0e0;
@@ -143,6 +295,159 @@
 
     details summary:hover {
         color: #1e8449;
+    }
+
+    /* Edit Mode Styles */
+    .edit-mode-section {
+        margin-top: 15px;
+        padding: 15px;
+        background: #e3f2fd;
+        border: 2px dashed #2196f3;
+        border-radius: 6px;
+    }
+
+    .edit-mode-section.active {
+        display: block;
+    }
+
+    .edit-mode-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #2196f3;
+    }
+
+    .edit-mode-header h4 {
+        margin: 0;
+        color: #1565c0;
+        font-size: 0.95rem;
+    }
+
+    #editModeToggleBtn {
+        padding: 6px 12px;
+        font-size: 0.85rem;
+        width: auto;
+        background: #1565c0;
+    }
+
+    #editModeToggleBtn:hover {
+        background: #1054a0;
+    }
+
+    #editModeToggleBtn.active {
+        background: #d32f2f;
+    }
+
+    .edit-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .county-select-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .county-select-group label {
+        margin: 0;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    .county-select-group select {
+        margin: 0;
+        flex: 1;
+    }
+
+    .edit-mode-info {
+        font-size: 0.85rem;
+        color: #1565c0;
+        background: white;
+        padding: 8px;
+        border-radius: 4px;
+        margin: 8px 0;
+    }
+
+    .edit-mode-info strong {
+        color: #d32f2f;
+    }
+
+    .edit-button-group {
+        display: flex;
+        gap: 8px;
+    }
+
+    .edit-button-group button {
+        flex: 1;
+        padding: 8px 10px;
+        font-size: 0.85rem;
+        margin: 0;
+    }
+
+    #saveCountyPolygonBtn {
+        background: #4caf50;
+    }
+
+    #saveCountyPolygonBtn:hover {
+        background: #45a049;
+    }
+
+    #clearPointsBtn {
+        background: #ff9800;
+    }
+
+    #clearPointsBtn:hover {
+        background: #e68900;
+    }
+
+    #undoPointBtn {
+        background: #2196f3;
+    }
+
+    #undoPointBtn:hover {
+        background: #0b7dda;
+    }
+
+    #deleteCountyPolygonBtn {
+        background: #d32f2f;
+    }
+
+    #deleteCountyPolygonBtn:hover {
+        background: #b71c1c;
+    }
+
+    /* Drawing points on map */
+    .map-viewer.edit-mode {
+        cursor: crosshair;
+    }
+
+    .drawing-point {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        background: #d32f2f;
+        border: 2px solid white;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 100;
+        pointer-events: none;
+    }
+
+    .drawing-point.index {
+        width: 18px;
+        height: 18px;
+        font-size: 10px;
+        font-weight: bold;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #d32f2f;
+        border-radius: 50%;
     }
 
     details[open] summary {
@@ -279,6 +584,18 @@
     }
 
     /* Responsive */
+    @media (max-width: 1200px) {
+        .simulator-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .county-map {
+            grid-template-columns: repeat(4, 1fr);
+            max-height: 400px;
+        }
+    }
+
     @media (max-width: 768px) {
         header h1 {
             font-size: 1.8rem;
@@ -287,6 +604,11 @@
         .simulator-grid {
             grid-template-columns: 1fr;
             gap: 20px;
+        }
+
+        .county-map {
+            grid-template-columns: repeat(3, 1fr);
+            max-height: 300px;
         }
 
         #initialDiv {
@@ -300,7 +622,7 @@
 </div>
 
 <div class="container">
-    <div class="section" style="max-width: 900px;">
+    <div class="section" style="max-width: 100%;">
         <div class="simulator-grid">
             
             <!-- LEFT PANEL: Selection & Controls -->
@@ -308,29 +630,9 @@
                 <form id="simulatorForm" class="simulator-form" style="padding: 20px;">
                     {% csrf_token %}
                     
-                    <!-- SELECTION INPUTS -->
-                    <fieldset style="margin-bottom: 25px;">
-                        <legend>Select Location & Date</legend>
-                        
-                        <div style="margin-bottom: 15px;">
-                            <label for="county">County:</label>
-                            <select id="county" name="county" required>
-                                <option value="">-- Select County --</option>
-                                {% for county in counties %}
-                                    <option value="{{ county }}"{% if selected_county == county %} selected{% endif %}>{{ county }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <div style="margin-bottom: 5px;">
-                            <label for="date">Simulation Date:</label>
-                            <input type="hidden" id="date" name="date">
-                            <div id="dateDisplay" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; background: white;">
-                                -- Loading latest data --
-                            </div>
-                        </div>
-                        <small>Automatically uses the latest available data for this county.</small>
-                    </fieldset>
+                    <!-- Hidden County Selection -->
+                    <input type="hidden" id="county" name="county">
+                    <input type="hidden" id="date" name="date">
                     
                     <!-- MAIN MACRO CONTROLS -->
                     <fieldset style="margin-bottom: 20px; border: none; padding: 0; background: none;">
@@ -440,6 +742,75 @@
                 </form>
             </div>
             
+            <!-- MIDDLE PANEL: County Map -->
+            <div class="map-container">
+                <h3>Select County</h3>
+                <div class="county-map" id="countyMap">
+                    <div class="map-controls">
+                        <button type="button" id="zoomInBtn" title="Zoom in">+</button>
+                        <button type="button" id="zoomOutBtn" title="Zoom out">−</button>
+                        <button type="button" id="resetZoomBtn" title="Reset zoom">↺</button>
+                    </div>
+                    <div class="map-viewer" id="mapViewer">
+                        <div class="map-inner" id="mapInner">
+                            <img 
+                                id="californiaMap" 
+                                class="california-map" 
+                                src="{% static 'images/California_county_map.png' %}" 
+                                alt="California County Map"
+                            />
+
+                            <svg 
+                                id="countyOverlay"
+                                class="county-overlay"
+                                viewBox="0 0 1119 1280"
+                                preserveAspectRatio="none"
+                            >
+                                <!-- County polygons loaded dynamically from database -->
+                            </svg>
+                        </div>
+                    </div>
+                    <div id="mapInfo" class="map-info no-selection">
+                        Click a county to select it
+                    </div>
+                </div>
+
+                {% if user.is_staff %}
+                <div class="edit-mode-section" id="editModeSection">
+                    <div class="edit-mode-header">
+                        <h4>Admin: Edit County Polygons</h4>
+                        <button type="button" id="editModeToggleBtn">Enter Edit Mode</button>
+                    </div>
+                    <div class="edit-controls" id="editControls">
+                        <div class="county-select-group">
+                            <label>County to edit:</label>
+                            <select id="countyToEdit">
+                                <option value="">Select a county</option>
+                                {% for county in counties %}
+                                <option value="{{ county }}">{{ county }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="edit-mode-info">
+                            <strong>Instructions:</strong> First click "Enter Edit Mode" above, then select a county, then click on the map to add points around its boundary. Click undo to remove the last point.
+                        </div>
+                        <div class="edit-mode-info">
+                            Status: <span id="editModeStatus" style="color: #d32f2f; font-weight: bold;">Inactive</span>
+                        </div>
+                        <div class="edit-mode-info">
+                            Points: <strong id="pointCount">0</strong>
+                        </div>
+                        <div class="edit-button-group">
+                            <button type="button" id="undoPointBtn">Undo Point</button>
+                            <button type="button" id="clearPointsBtn">Clear All Points</button>
+                            <button type="button" id="saveCountyPolygonBtn">Save Polygon</button>
+                            <button type="button" id="deleteCountyPolygonBtn" style="background: #d32f2f;">Delete Area</button>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
             <!-- RIGHT PANEL: Results -->
             <div>
                 <!-- Results Section -->
@@ -491,7 +862,7 @@
                 
                 <!-- Initial State -->
                 <div id="initialDiv">
-                    <p>Select a county and date, then adjust market conditions to see predictions.</p>
+                    <p>Click on a county on the left, then adjust market conditions to see predictions.</p>
                 </div>
             </div>
         </div>
@@ -501,20 +872,433 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     let globalRanges = {{ feature_ranges|safe }};
-    let countyRanges = globalRanges; // Will update per county
-    const countySelect = document.getElementById('county');
+    let countyRanges = globalRanges;
+    const countyInput = document.getElementById('county');
     const dateInput = document.getElementById('date');
-    const dateDisplay = document.getElementById('dateDisplay');
     const form = document.getElementById('simulatorForm');
     const resetBtn = document.getElementById('resetBaselineBtn');
+    const mapInfo = document.getElementById('mapInfo');
     
-    // Fields that should be displayed as percent but stored as decimal in model
     const PERCENT_AS_DECIMAL_FIELDS = ['housing_growth_pct', 'population_growth_pct'];
     const NUMERIC_FIELDS = ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct', 
                              'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus'];
     
     let baselineData = {};
     let currentCounty = '';
+    
+    function selectCounty(county) {
+        currentCounty = county;
+        countyInput.value = county;
+        
+        mapInfo.classList.remove('no-selection');
+        mapInfo.innerHTML = `<strong>${county}</strong> selected`;
+        
+        loadAvailableDates();
+        loadCountyRanges();
+        
+        fetch('/api/track-county/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({county: county})
+        }).catch(err => {});
+    }
+    
+    let currentZoom = 0.55;
+    const DEFAULT_ZOOM = 0.55;
+    const MIN_ZOOM = 0.4;
+    const MAX_ZOOM = 2;
+    const ZOOM_STEP = 0.1;
+    
+    const californiaMap = document.getElementById('californiaMap');
+    const mapViewer = document.getElementById('mapViewer');
+    const mapInner = document.getElementById('mapInner');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const resetZoomBtn = document.getElementById('resetZoomBtn');
+    
+    let baseDisplayWidth = 0;
+    let baseDisplayHeight = 0;
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let startScrollLeft = 0;
+    let startScrollTop = 0;
+    let didDragMap = false;
+
+    let isEditMode = false;
+    let editingCounty = '';
+    let drawingPoints = [];
+    let pointElements = [];
+    
+    function initializeMapSize() {
+        baseDisplayWidth = californiaMap.naturalWidth;
+        baseDisplayHeight = californiaMap.naturalHeight;
+        updateZoom(false);
+        mapViewer.scrollLeft = 0;
+        mapViewer.scrollTop = californiaMap.offsetHeight * 0.12;
+        loadCountyPolygons();
+    }
+    
+    if (californiaMap.complete) {
+        initializeMapSize();
+    } else {
+        californiaMap.addEventListener('load', initializeMapSize);
+    }
+
+    async function loadCountyPolygons() {
+        try {
+            const response = await fetch('/api/county-polygons/');
+            const data = await response.json();
+            const svg = document.getElementById('countyOverlay');
+            
+            if (data.polygons) {
+                for (const [county, points] of Object.entries(data.polygons)) {
+                    const countySlug = county.toLowerCase().replace(/\s+/g, '-');
+                    const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    polygon.setAttribute('id', countySlug + 'County');
+                    polygon.setAttribute('class', 'county-click-area');
+                    polygon.setAttribute('data-county', county);
+                    polygon.setAttribute('points', points);
+                    svg.appendChild(polygon);
+                    
+                    polygon.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        if (didDragMap) return;
+                        if (isEditMode) return;
+                        selectCounty(county);
+                    });
+                }
+            }
+        } catch (err) {}
+    }
+
+    function updateZoom(keepCenter = true) {
+        if (!baseDisplayWidth || !baseDisplayHeight) return;
+
+        const centerX = mapViewer.scrollLeft + mapViewer.clientWidth / 2;
+        const centerY = mapViewer.scrollTop + mapViewer.clientHeight / 2;
+
+        const oldWidth = mapInner.offsetWidth || baseDisplayWidth * currentZoom;
+        const oldHeight = mapInner.offsetHeight || baseDisplayHeight * currentZoom;
+
+        const xRatio = oldWidth ? centerX / oldWidth : 0;
+        const yRatio = oldHeight ? centerY / oldHeight : 0;
+
+        const newWidth = baseDisplayWidth * currentZoom;
+        const newHeight = baseDisplayHeight * currentZoom;
+
+        mapInner.style.width = `${newWidth}px`;
+        mapInner.style.height = `${newHeight}px`;
+
+        californiaMap.style.width = `${newWidth}px`;
+        californiaMap.style.height = `${newHeight}px`;
+
+        if (keepCenter) {
+            requestAnimationFrame(() => {
+                mapViewer.scrollLeft = mapInner.offsetWidth * xRatio - mapViewer.clientWidth / 2;
+                mapViewer.scrollTop = mapInner.offsetHeight * yRatio - mapViewer.clientHeight / 2;
+            });
+        }
+    }
+    
+    function zoomIn(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        currentZoom = Math.min(currentZoom + ZOOM_STEP, MAX_ZOOM);
+        updateZoom(true);
+    }
+    
+    function zoomOut(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        currentZoom = Math.max(currentZoom - ZOOM_STEP, MIN_ZOOM);
+        updateZoom(true);
+    }
+    
+    function resetZoom(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        currentZoom = DEFAULT_ZOOM;
+        updateZoom(false);
+        requestAnimationFrame(() => {
+            mapViewer.scrollLeft = 0;
+            mapViewer.scrollTop = californiaMap.offsetHeight * 0.12;
+        });
+    }
+    
+    zoomInBtn.addEventListener('click', zoomIn);
+    zoomOutBtn.addEventListener('click', zoomOut);
+    resetZoomBtn.addEventListener('click', resetZoom);
+
+    if (document.querySelector('.edit-mode-section')) {
+        const editModeToggleBtn = document.getElementById('editModeToggleBtn');
+        const editControls = document.getElementById('editControls');
+        const countyToEdit = document.getElementById('countyToEdit');
+        const undoPointBtn = document.getElementById('undoPointBtn');
+        const clearPointsBtn = document.getElementById('clearPointsBtn');
+        const saveCountyPolygonBtn = document.getElementById('saveCountyPolygonBtn');
+        const deleteCountyPolygonBtn = document.getElementById('deleteCountyPolygonBtn');
+        const pointCountDisplay = document.getElementById('pointCount');
+        const editModeStatus = document.getElementById('editModeStatus');
+
+        editModeToggleBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            isEditMode = !isEditMode;
+            editModeToggleBtn.classList.toggle('active');
+            mapViewer.classList.toggle('edit-mode');
+            
+            if (isEditMode) {
+                isPanning = false;
+                editModeToggleBtn.textContent = 'Exit Edit Mode';
+                editModeStatus.textContent = 'ACTIVE - Select a county';
+                editModeStatus.style.color = '#27ae60';
+                clearPoints();
+            } else {
+                editModeToggleBtn.textContent = 'Enter Edit Mode';
+                editModeStatus.textContent = 'Inactive';
+                editModeStatus.style.color = '#d32f2f';
+                mapViewer.classList.remove('edit-mode');
+                clearPoints();
+                
+                editingCounty = '';
+                countyToEdit.value = '';
+            }
+        });
+
+        function clearPoints() {
+            drawingPoints = [];
+            pointElements.forEach(el => el.remove());
+            pointElements = [];
+            pointCountDisplay.textContent = '0';
+        }
+
+        undoPointBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (drawingPoints.length > 0) {
+                drawingPoints.pop();
+                pointElements[pointElements.length - 1].remove();
+                pointElements.pop();
+                pointCountDisplay.textContent = drawingPoints.length;
+            }
+        });
+
+        clearPointsBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            clearPoints();
+        });
+
+        countyToEdit.addEventListener('change', function() {
+            editingCounty = this.value;
+            
+            clearPoints();
+            
+            if (editingCounty) {
+                editModeStatus.textContent = `Ready - Drawing ${editingCounty}`;
+                editModeStatus.style.color = '#27ae60';
+            } else {
+                if (isEditMode) {
+                    editModeStatus.textContent = 'ACTIVE - Select a county';
+                    editModeStatus.style.color = '#27ae60';
+                }
+            }
+        });
+
+        mapViewer.addEventListener('click', function(e) {
+            if (!isEditMode || !editingCounty) {
+                return;
+            }
+
+            const mapRect = mapViewer.getBoundingClientRect();
+            const viewportX = e.clientX - mapRect.left;
+            const viewportY = e.clientY - mapRect.top;
+            
+            if (!mapInner.offsetWidth || !mapInner.offsetHeight || !baseDisplayWidth || !baseDisplayHeight) {
+                return;
+            }
+            
+            const mapX = (mapViewer.scrollLeft + viewportX) / mapInner.offsetWidth * baseDisplayWidth;
+            const mapY = (mapViewer.scrollTop + viewportY) / mapInner.offsetHeight * baseDisplayHeight;
+            
+            const point = {
+                x: Math.round(mapX),
+                y: Math.round(mapY)
+            };
+            
+            drawingPoints.push(point);
+            pointCountDisplay.textContent = drawingPoints.length;
+            editModeStatus.textContent = `✓ Point ${drawingPoints.length} added - Keep clicking or save`;
+            editModeStatus.style.color = '#27ae60';
+            
+            const pointDiv = document.createElement('div');
+            pointDiv.className = 'drawing-point index';
+            pointDiv.textContent = drawingPoints.length;
+            
+            const displayX = (point.x / baseDisplayWidth) * mapInner.offsetWidth;
+            const displayY = (point.y / baseDisplayHeight) * mapInner.offsetHeight;
+            
+            pointDiv.style.left = displayX + 'px';
+            pointDiv.style.top = displayY + 'px';
+            
+            mapInner.appendChild(pointDiv);
+            pointElements.push(pointDiv);
+        });
+
+        saveCountyPolygonBtn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            if (!editingCounty || drawingPoints.length < 3) {
+                alert('Please select a county and add at least 3 points to form a polygon.');
+                return;
+            }
+            
+            const pointsString = drawingPoints.map(p => `${p.x},${p.y}`).join(' ');
+            
+            try {
+                const response = await fetch('/api/save-county-polygon/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        county: editingCounty,
+                        points: pointsString
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    alert('Error saving polygon: ' + data.error);
+                    return;
+                }
+                
+                const countySlug = editingCounty.toLowerCase().replace(/\s+/g, '-');
+                let polygon = document.getElementById(countySlug + 'County');
+                
+                if (polygon) {
+                    polygon.setAttribute('points', pointsString);
+                    alert(`${editingCounty} polygon updated!\n\nPoints:\n${pointsString}`);
+                } else {
+                    const svg = document.getElementById('countyOverlay');
+                    const newPolygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    newPolygon.setAttribute('id', countySlug + 'County');
+                    newPolygon.setAttribute('class', 'county-click-area');
+                    newPolygon.setAttribute('data-county', editingCounty);
+                    newPolygon.setAttribute('points', pointsString);
+                    svg.appendChild(newPolygon);
+                    
+                    newPolygon.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        if (didDragMap) return;
+                        if (isEditMode) return;
+                        selectCounty(editingCounty);
+                    });
+                    
+                    alert(`${editingCounty} polygon created!\n\nPoints:\n${pointsString}`);
+                }
+                
+                clearPoints();
+            } catch (err) {
+                alert('Error saving polygon: ' + err.message);
+            }
+        });
+
+        deleteCountyPolygonBtn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            if (!editingCounty) {
+                alert('Please select a county to delete.');
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete the polygon for ${editingCounty}? This cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/delete-county-polygon/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        county: editingCounty
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    alert('Error deleting polygon: ' + data.error);
+                    return;
+                }
+                
+                if (data.deleted) {
+                    const countySlug = editingCounty.toLowerCase().replace(/\s+/g, '-');
+                    const polygon = document.getElementById(countySlug + 'County');
+                    if (polygon) {
+                        polygon.remove();
+                    }
+                    
+                    alert(`${editingCounty} polygon deleted successfully!`);
+                    editModeStatus.textContent = '\u2713 Ready - Select another county or draw new';
+                    editModeStatus.style.color = '#27ae60';
+                } else {
+                    alert(`No polygon found for ${editingCounty}.`);
+                }
+                
+                clearPoints();
+            } catch (err) {
+                alert('Error deleting polygon: ' + err.message);
+            }
+        });
+    }
+    
+    mapViewer.addEventListener('mousedown', function(e) {
+        if (e.button !== 0) return;
+        if (isEditMode) return;
+
+        isPanning = true;
+        didDragMap = false;
+
+        panStartX = e.clientX;
+        panStartY = e.clientY;
+
+        startScrollLeft = mapViewer.scrollLeft;
+        startScrollTop = mapViewer.scrollTop;
+
+        mapViewer.classList.add('panning');
+        e.preventDefault();
+    });
+
+    mapViewer.addEventListener('mousemove', function(e) {
+        if (!isPanning) return;
+
+        const dx = e.clientX - panStartX;
+        const dy = e.clientY - panStartY;
+
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            didDragMap = true;
+        }
+
+        mapViewer.scrollLeft = startScrollLeft - dx;
+        mapViewer.scrollTop = startScrollTop - dy;
+    });
+
+    document.addEventListener('mouseup', function() {
+        isPanning = false;
+        mapViewer.classList.remove('panning');
+    });
+    
+    mapViewer.addEventListener('mouseleave', function() {
+        isPanning = false;
+        mapViewer.classList.remove('panning');
+    });
     
     // Helper: set range label from feature_ranges
     function setRangeLabel(labelId, field, asPercentDecimal = false) {
@@ -569,8 +1353,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 let displayMin = min;
                 let displayMax = max;
                 
-                // For percent-as-decimal fields, user inputs are in percent (e.g., 1.2 for 1.2%)
-                // But model ranges are in decimal (0.012 for 1.2%)
                 if (PERCENT_AS_DECIMAL_FIELDS.includes(field)) {
                     displayMin = min * 100;
                     displayMax = max * 100;
@@ -591,12 +1373,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Load available dates for selected county and auto-select latest
     async function loadAvailableDates() {
-        const county = countySelect.value;
+        const county = countyInput.value;
         if (!county) {
-            const dateDisplay = document.getElementById('dateDisplay');
-            if (dateDisplay) dateDisplay.textContent = '-- Select a county first --';
             dateInput.value = '';
             return;
         }
@@ -606,26 +1385,16 @@ document.addEventListener('DOMContentLoaded', function() {
             const result = await response.json();
             
             if (result.dates && result.dates.length > 0) {
-                // Auto-select latest date
                 const latestDate = result.dates[result.dates.length - 1];
                 dateInput.value = latestDate;
-                const year = latestDate.substring(0, 4);
-                const dateDisplay = document.getElementById('dateDisplay');
-                if (dateDisplay) dateDisplay.textContent = year;
                 
-                // Trigger baseline load
                 loadBaselineValues();
             }
-        } catch (err) {
-            console.error('Error loading dates:', err);
-            const dateDisplay = document.getElementById('dateDisplay');
-            if (dateDisplay) dateDisplay.textContent = '-- Error loading data --';
-        }
+        } catch (err) {}
     }
     
-    // Load county-specific feature ranges
     async function loadCountyRanges() {
-        const county = countySelect.value;
+        const county = countyInput.value;
         if (!county) return;
         
         try {
@@ -635,14 +1404,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (result.ranges) {
                 countyRanges = result.ranges;
                 
-                // Update all range displays
                 setRangeLabel('range_mortgage_rate', 'mortgage_rate');
                 setRangeLabel('range_inflation_yoy', 'inflation_yoy');
                 setRangeLabel('range_median_income', 'median_income');
                 setRangeLabel('range_housing_growth_pct', 'housing_growth_pct', true);
                 setRangeLabel('range_population_growth_pct', 'population_growth_pct', true);
                 
-                // Update advanced ranges if they exist
                 if (document.getElementById('range_median_age')) {
                     setRangeLabel('range_median_age', 'median_age');
                 }
@@ -653,12 +1420,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     setRangeLabel('range_share_65_plus', 'share_65_plus');
                 }
             }
-        } catch (err) {
-            console.error('Error loading county ranges:', err);
-        }
+        } catch (err) {}
     }
     
-    // Initialize range labels and attach warnings
     setRangeLabel('range_mortgage_rate', 'mortgage_rate');
     setRangeLabel('range_inflation_yoy', 'inflation_yoy');
     setRangeLabel('range_median_income', 'median_income');
@@ -666,9 +1430,8 @@ document.addEventListener('DOMContentLoaded', function() {
     setRangeLabel('range_population_growth_pct', 'population_growth_pct', true);
     attachOutOfRangeWarnings();
     
-    // When county changes, load available dates and county-specific ranges
     async function loadBaselineValues() {
-        const county = countySelect.value;
+        const county = countyInput.value;
         const date = dateInput.value;
         
         if (!county || !date) {
@@ -677,7 +1440,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         try {
-            // Call backend API to get baseline values for this county/date
             const response = await fetch('{% url "predict_api" %}', {
                 method: 'POST',
                 headers: {
@@ -687,7 +1449,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: JSON.stringify({
                     county: county,
                     date: date,
-                    get_baseline: true  // Signal backend to return baseline values
+                    get_baseline: true
                 })
             });
             
@@ -696,7 +1458,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!result.error && result.baseline_values) {
                 baselineData = result.baseline_values;
                 
-                // Display baseline values
                 document.getElementById('baseline_mortgage_rate').textContent = 
                     baselineData.mortgage_rate?.toFixed(2) || '--';
                 document.getElementById('baseline_inflation_yoy').textContent = 
@@ -714,7 +1475,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('baseline_share_65_plus').textContent = 
                     baselineData.share_65_plus?.toFixed(2) || '--';
                 
-                // Prefill form fields with baseline values
                 document.getElementById('mortgage_rate').value = baselineData.mortgage_rate || '';
                 document.getElementById('inflation_yoy').value = baselineData.inflation_yoy || '';
                 document.getElementById('median_income').value = baselineData.median_income || '';
@@ -724,12 +1484,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('share_25_44').value = baselineData.share_25_44 || '';
                 document.getElementById('share_65_plus').value = baselineData.share_65_plus || '';
             }
-        } catch (err) {
-            console.error('Error loading baseline values:', err);
-        }
+        } catch (err) {}
     }
     
-    // Reset to baseline values
     function resetToBaseline() {
         if (Object.keys(baselineData).length === 0) return;
         
@@ -743,7 +1500,6 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('share_65_plus').value = baselineData.share_65_plus || '';
     }
     
-    // Generate explanation for why the price changed
     function generateWhyExplanation(currentData, baseline) {
         const explanations = [];
         const changes = [];
@@ -845,40 +1601,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    countySelect.addEventListener('change', function() {
-        currentCounty = this.value;
-        loadAvailableDates();  // This will auto-set latest date and load baseline
-        loadCountyRanges();    // This will update county-specific ranges
-        
-        // Track county view
-        if (this.value) {
-            fetch('/api/track-county/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                },
-                body: JSON.stringify({county: this.value})
-            }).catch(err => console.error('Error tracking county:', err));
-        }
-    });
     resetBtn.addEventListener('click', resetToBaseline);
     
-    // Initialize if county is pre-selected on page load
-    if (countySelect.value) {
-        currentCounty = countySelect.value;
-        loadAvailableDates();
-        loadCountyRanges();
-        
-        // Track pre-selected county
-        fetch('/api/track-county/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            },
-            body: JSON.stringify({county: countySelect.value})
-        }).catch(err => console.error('Error tracking county:', err));
+    
+    const preselectedCounty = countyInput.value;
+    if (preselectedCounty) {
+        selectCounty(preselectedCounty);
     }
     
     form.addEventListener('submit', async function(e) {
