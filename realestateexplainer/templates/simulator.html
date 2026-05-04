@@ -420,6 +420,34 @@
         background: #b71c1c;
     }
 
+    #countyToEdit:disabled,
+    #undoPointBtn:disabled,
+    #clearPointsBtn:disabled,
+    #saveCountyPolygonBtn:disabled,
+    #deleteCountyPolygonBtn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        background-color: #ccc;
+    }
+
+    #countyToEdit:disabled,
+    #undoPointBtn:disabled,
+    #clearPointsBtn:disabled,
+    #saveCountyPolygonBtn:disabled {
+        background-color: #e0e0e0;
+    }
+
+    #deleteCountyPolygonBtn:disabled {
+        background-color: #ffcccc;
+    }
+
+    #undoPointBtn:hover:not(:disabled),
+    #clearPointsBtn:hover:not(:disabled),
+    #saveCountyPolygonBtn:hover:not(:disabled),
+    #deleteCountyPolygonBtn:hover:not(:disabled) {
+        opacity: 1;
+    }
+
     /* Drawing points on map */
     .map-viewer.edit-mode {
         cursor: crosshair;
@@ -1044,6 +1072,16 @@ document.addEventListener('DOMContentLoaded', function() {
         const pointCountDisplay = document.getElementById('pointCount');
         const editModeStatus = document.getElementById('editModeStatus');
 
+        function setEditControlsEnabled(enabled) {
+            countyToEdit.disabled = !enabled;
+            undoPointBtn.disabled = !enabled;
+            clearPointsBtn.disabled = !enabled;
+            saveCountyPolygonBtn.disabled = !enabled;
+            deleteCountyPolygonBtn.disabled = !enabled;
+        }
+
+        setEditControlsEnabled(false);
+
         editModeToggleBtn.addEventListener('click', function(e) {
             e.preventDefault();
             isEditMode = !isEditMode;
@@ -1056,12 +1094,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 editModeStatus.textContent = 'ACTIVE - Select a county';
                 editModeStatus.style.color = '#27ae60';
                 clearPoints();
+
+                setEditControlsEnabled(true);
             } else {
                 editModeToggleBtn.textContent = 'Enter Edit Mode';
                 editModeStatus.textContent = 'Inactive';
                 editModeStatus.style.color = '#d32f2f';
                 mapViewer.classList.remove('edit-mode');
                 clearPoints();
+                setEditControlsEnabled(false);
                 
                 editingCounty = '';
                 countyToEdit.value = '';
