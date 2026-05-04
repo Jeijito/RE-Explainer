@@ -1091,7 +1091,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         countyToEdit.addEventListener('change', function() {
-            editingCounty = this.value;
+            const selectedOption = this.options[this.selectedIndex];
+            editingCounty = selectedOption && selectedOption.value ? selectedOption.value.trim() : '';
             
             clearPoints();
             
@@ -1149,7 +1150,9 @@ document.addEventListener('DOMContentLoaded', function() {
         saveCountyPolygonBtn.addEventListener('click', async function(e) {
             e.preventDefault();
             
-            if (!editingCounty || drawingPoints.length < 3) {
+            const countyToSave = editingCounty ? editingCounty.trim() : '';
+            
+            if (!countyToSave || drawingPoints.length < 3) {
                 alert('Please select a county and add at least 3 points to form a polygon.');
                 return;
             }
@@ -1164,7 +1167,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
                     },
                     body: JSON.stringify({
-                        county: editingCounty,
+                        county: countyToSave,
                         points: pointsString
                     })
                 });
@@ -1176,18 +1179,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
                 
-                const countySlug = editingCounty.toLowerCase().replace(/\s+/g, '-');
+                const countySlug = countyToSave.toLowerCase().replace(/\s+/g, '-');
                 let polygon = document.getElementById(countySlug + 'County');
                 
                 if (polygon) {
                     polygon.setAttribute('points', pointsString);
-                    alert(`${editingCounty} polygon updated!\n\nPoints:\n${pointsString}`);
+                    polygon.setAttribute('data-county', countyToSave);
+                    alert(`${countyToSave} polygon updated!\n\nPoints:\n${pointsString}`);
                 } else {
                     const svg = document.getElementById('countyOverlay');
                     const newPolygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
                     newPolygon.setAttribute('id', countySlug + 'County');
                     newPolygon.setAttribute('class', 'county-click-area');
-                    newPolygon.setAttribute('data-county', editingCounty);
+                    newPolygon.setAttribute('data-county', countyToSave);
                     newPolygon.setAttribute('points', pointsString);
                     svg.appendChild(newPolygon);
                     
@@ -1195,10 +1199,18 @@ document.addEventListener('DOMContentLoaded', function() {
                         e.stopPropagation();
                         if (didDragMap) return;
                         if (isEditMode) return;
-                        selectCounty(editingCounty);
+                        selectCounty(countyToSave);
                     });
                     
-                    alert(`${editingCounty} polygon created!\n\nPoints:\n${pointsString}`);
+                    const countyOption = Array.from(countyToEdit.options).find(opt => opt.value.trim() === countyToSave);
+                    if (!countyOption) {
+                        const newOption = document.createElement('option');
+                        newOption.value = countyToSave;
+                        newOption.textContent = countyToSave;
+                        countyToEdit.appendChild(newOption);
+                    }
+                    
+                    alert(`${countyToSave} polygon created!\n\nPoints:\n${pointsString}`);
                 }
                 
                 clearPoints();
@@ -1210,12 +1222,14 @@ document.addEventListener('DOMContentLoaded', function() {
         deleteCountyPolygonBtn.addEventListener('click', async function(e) {
             e.preventDefault();
             
-            if (!editingCounty) {
+            const countyToDelete = editingCounty ? editingCounty.trim() : '';
+            
+            if (!countyToDelete) {
                 alert('Please select a county to delete.');
                 return;
             }
             
-            if (!confirm(`Are you sure you want to delete the polygon for ${editingCounty}? This cannot be undone.`)) {
+            if (!confirm(`Are you sure you want to delete the polygon for ${countyToDelete}? This cannot be undone.`)) {
                 return;
             }
             
@@ -1227,7 +1241,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
                     },
                     body: JSON.stringify({
-                        county: editingCounty
+                        county: countyToDelete
                     })
                 });
                 
@@ -1239,17 +1253,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 
                 if (data.deleted) {
-                    const countySlug = editingCounty.toLowerCase().replace(/\s+/g, '-');
+                    const countySlug = countyToDelete.toLowerCase().replace(/\s+/g, '-');
                     const polygon = document.getElementById(countySlug + 'County');
                     if (polygon) {
                         polygon.remove();
                     }
                     
-                    alert(`${editingCounty} polygon deleted successfully!`);
+                    alert(`${countyToDelete} polygon deleted successfully!`);
                     editModeStatus.textContent = '\u2713 Ready - Select another county or draw new';
                     editModeStatus.style.color = '#27ae60';
                 } else {
-                    alert(`No polygon found for ${editingCounty}.`);
+                    alert(`No polygon found for ${countyToDelete}.`);
                 }
                 
                 clearPoints();
