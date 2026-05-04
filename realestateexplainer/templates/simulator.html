@@ -668,7 +668,9 @@
                         <small style="display: block; margin-bottom: 15px; margin-top: 10px;">National macroeconomic factors: Changing these updates conditions for all counties on the selected date.</small>
                         
                         <!-- Out-of-range warning banner -->
-                        <div id="outOfRangeWarning"></div>
+                        <div id="outOfRangeWarning" style="display: block;">
+                            <strong>Note:</strong> When you move values outside their historical range, the price prediction may be less realistic since the model was trained only on data within these ranges. This model is best used only to understand the relative impact of changes, not to predict exact future prices under extreme conditions.
+                        </div>
                         
                         <div style="margin-top: 15px; margin-bottom: 15px;">
                             <label>Mortgage Rate (%)</label>
@@ -676,9 +678,6 @@
                                 <div>
                                     <small>Baseline: <span id="baseline_mortgage_rate">--</span>%</small>
                                     <input type="number" id="mortgage_rate" name="mortgage_rate" step="any">
-                                </div>
-                                <div>
-                                    <small id="range_mortgage_rate">Typical: --</small>
                                 </div>
                             </div>
                         </div>
@@ -689,9 +688,6 @@
                                 <div>
                                     <small>Baseline: <span id="baseline_inflation_yoy">--</span>%</small>
                                     <input type="number" id="inflation_yoy" name="inflation_yoy" step="any">
-                                </div>
-                                <div>
-                                    <small id="range_inflation_yoy">Typical: --</small>
                                 </div>
                             </div>
                         </div>
@@ -709,9 +705,6 @@
                                     <small>Baseline: $<span id="baseline_median_income">--</span></small>
                                     <input type="number" id="median_income" name="median_income" step="any">
                                 </div>
-                                <div>
-                                    <small id="range_median_income">Typical: --</small>
-                                </div>
                             </div>
                         </div>
                         
@@ -721,9 +714,6 @@
                                 <div>
                                     <small>Baseline: <span id="baseline_housing_growth_pct">--</span>%</small>
                                     <input type="number" id="housing_growth_pct" name="housing_growth_pct" step="any">
-                                </div>
-                                <div>
-                                    <small id="range_housing_growth_pct">Typical: --</small>
                                 </div>
                             </div>
                         </div>
@@ -1360,8 +1350,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const info = countyRanges[field];
         if (!info) return;
         
-        let min = info.p25 || info.min;
-        let max = info.p75 || info.max;
+        let min = info.min;
+        let max = info.max;
         
         if (asPercentDecimal) {
             min = min * 100;
@@ -1370,21 +1360,12 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const elem = document.getElementById(labelId);
         if (elem) {
-            elem.textContent = `Typical: ${min.toFixed(2)} - ${max.toFixed(2)}`;
+            elem.textContent = `Range: ${min.toFixed(2)} - ${max.toFixed(2)}`;
         }
     }
     
     // Attach warning indicators to numeric inputs
     let outOfRangeFields = new Set();
-    
-    function updateWarningBanner() {
-        const banner = document.getElementById('outOfRangeWarning');
-        if (outOfRangeFields.size > 0) {
-            banner.style.display = 'block';
-        } else {
-            banner.style.display = 'none';
-        }
-    }
     
     function attachOutOfRangeWarnings() {
         NUMERIC_FIELDS.forEach(field => {
@@ -1396,7 +1377,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (isNaN(value)) {
                     this.style.backgroundColor = '';
                     outOfRangeFields.delete(field);
-                    updateWarningBanner();
                     return;
                 }
                 
@@ -1413,7 +1393,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     displayMax = max * 100;
                 }
                 
-                // Highlight if outside training range
                 if (value < min || value > max) {
                     this.style.backgroundColor = '#fee8c3';
                     this.title = `Outside historical range (${displayMin.toFixed(2)} - ${displayMax.toFixed(2)})`;
@@ -1423,7 +1402,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     this.title = '';
                     outOfRangeFields.delete(field);
                 }
-                updateWarningBanner();
             });
         });
     }
