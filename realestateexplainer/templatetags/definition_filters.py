@@ -1,6 +1,7 @@
 import re
 from django import template
 from django.utils.safestring import mark_safe
+from realestateexplainer.models import Container
 
 register = template.Library()
 
@@ -17,16 +18,26 @@ def split_lines(text):
 def linkify_containers(text):
     """
     Convert /*container_name*/ syntax to clickable links
-    Example: /*deeds*/ becomes <a href="/definitions/deeds/">deeds</a>
     """
     if not text:
         return text
     
     def replace_container_ref(match):
-        container_name = match.group(1)
-        # Convert to URL-friendly slug (lowercase, replace spaces with hyphens)
-        slug = container_name.lower().replace(' ', '-').replace('&', 'and')
-        return f'<a href="/definitions/{slug}/" class="container-link">{container_name}</a>'
+        container_name = match.group(1).strip()
+        try:
+            # Try to find the container by title (exact match)
+            container = Container.objects.get(title=container_name)
+            slug = container.slug
+            return f'<a href="/definitions/{slug}/" class="container-link">{container_name}</a>'
+        except Container.DoesNotExist:
+            # If no exact match, try case-insensitive match
+            try:
+                container = Container.objects.get(title__iexact=container_name)
+                slug = container.slug
+                return f'<a href="/definitions/{slug}/" class="container-link">{container_name}</a>'
+            except Container.DoesNotExist:
+                # If container not found, just return the text without a link
+                return container_name
     
     # Find all /*...*/ patterns and replace with links
     result = re.sub(r'/\*([^*]+)\*/', replace_container_ref, text)

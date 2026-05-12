@@ -669,7 +669,7 @@
                         
                         <!-- Out-of-range warning banner -->
                         <div id="outOfRangeWarning" style="display: block;">
-                            <strong>Note:</strong> When you move values outside their historical range, the price prediction may be less realistic since the model was trained only on data within these ranges. This model is best used only to understand the relative impact of changes, not to predict exact future prices under extreme conditions.
+                            <strong>Note:</strong> When you move values outside their historical range, the price prediction may be less realistic since the model was trained only on data within these ranges. This model is best used only to understand the relative impact of changes, not to predict exact future prices under extreme conditions. Additionally, there is no available data for Mariposa County.
                         </div>
                         
                         <div style="margin-top: 15px; margin-bottom: 15px;">
@@ -696,20 +696,16 @@
                     <!-- LOCAL COUNTY CONTROLS -->
                     <fieldset style="margin-bottom: 25px;">
                         <legend>Local County Conditions</legend>
-                        <small style="display: block; margin-bottom: 10px;"><strong>County-specific factors:</strong> These changes affect only the selected county.</small>
                         
                         <div style="margin-top: 15px; margin-bottom: 15px;">
                             <label>Median Income ($)</label>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                                <div>
-                                    <small>Baseline: $<span id="baseline_median_income">--</span></small>
-                                    <input type="number" id="median_income" name="median_income" step="any">
-                                </div>
+                            <div style="padding: 10px; background: #f8f9fa; border-radius: 4px; border-left: 3px solid #27ae60;">
+                                <small>County Median Income: $<span id="baseline_median_income">--</span></small>
                             </div>
                         </div>
                         
                         <div style="margin-bottom: 15px;">
-                            <label>Housing Growth (%)</label>
+                            <label>Housing Growth (%) <small style="font-weight: normal; color: #666;">&mdash; <strong>County-specific factors:</strong> This change affects only the selected county.</small></label>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                                 <div>
                                     <small>Baseline: <span id="baseline_housing_growth_pct">--</span>%</small>
@@ -898,7 +894,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const mapInfo = document.getElementById('mapInfo');
     
     const PERCENT_AS_DECIMAL_FIELDS = ['housing_growth_pct', 'population_growth_pct'];
-    const NUMERIC_FIELDS = ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct', 
+    const NUMERIC_FIELDS = ['mortgage_rate', 'inflation_yoy', 'housing_growth_pct', 
                              'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus'];
     
     let baselineData = {};
@@ -1510,7 +1506,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 document.getElementById('mortgage_rate').value = baselineData.mortgage_rate || '';
                 document.getElementById('inflation_yoy').value = baselineData.inflation_yoy || '';
-                document.getElementById('median_income').value = baselineData.median_income || '';
                 document.getElementById('housing_growth_pct').value = baselineData.housing_growth_pct ? (baselineData.housing_growth_pct * 100) : '';
                 document.getElementById('population_growth_pct').value = baselineData.population_growth_pct ? (baselineData.population_growth_pct * 100) : '';
                 document.getElementById('median_age').value = baselineData.median_age || '';
@@ -1525,7 +1520,6 @@ document.addEventListener('DOMContentLoaded', function() {
         
         document.getElementById('mortgage_rate').value = baselineData.mortgage_rate || '';
         document.getElementById('inflation_yoy').value = baselineData.inflation_yoy || '';
-        document.getElementById('median_income').value = baselineData.median_income || '';
         document.getElementById('housing_growth_pct').value = baselineData.housing_growth_pct ? (baselineData.housing_growth_pct * 100) : '';
         document.getElementById('population_growth_pct').value = baselineData.population_growth_pct ? (baselineData.population_growth_pct * 100) : '';
         document.getElementById('median_age').value = baselineData.median_age || '';
@@ -1589,7 +1583,7 @@ document.addEventListener('DOMContentLoaded', function() {
         };
         
         // Check each field for changes
-        const fieldsToCheck = ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct', 'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus'];
+        const fieldsToCheck = ['mortgage_rate', 'inflation_yoy', 'housing_growth_pct', 'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus'];
         
         let hasChanges = false;
         fieldsToCheck.forEach(field => {
@@ -1653,7 +1647,6 @@ document.addEventListener('DOMContentLoaded', function() {
             inflation_yoy: formData.get('inflation_yoy') ? parseFloat(formData.get('inflation_yoy')) : null,
             housing_growth_pct: formData.get('housing_growth_pct') ? parseFloat(formData.get('housing_growth_pct')) : null,
             population_growth_pct: formData.get('population_growth_pct') ? parseFloat(formData.get('population_growth_pct')) : null,
-            median_income: formData.get('median_income') ? parseFloat(formData.get('median_income')) : null,
             median_age: formData.get('median_age') ? parseFloat(formData.get('median_age')) : null,
             share_25_44: formData.get('share_25_44') ? parseFloat(formData.get('share_25_44')) : null,
             share_65_plus: formData.get('share_65_plus') ? parseFloat(formData.get('share_65_plus')) : null,

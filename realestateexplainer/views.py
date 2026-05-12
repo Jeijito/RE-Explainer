@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db.models import Q
 from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 import json
 import re
 from urllib.parse import urlparse
@@ -1258,7 +1259,7 @@ def edit_container(request, slug):
                 if not def_text:
                     messages.error(request, "Definition is required.")
                 else:
-                    slug_def = container.title.lower().replace(' ', '-')
+                    slug_def = slugify(container.title)
                     Definition.objects.create(
                         container=container,
                         slug=slug_def,
