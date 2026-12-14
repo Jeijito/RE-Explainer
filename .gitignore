@@ -49,8 +49,5 @@ htmlcov/
 # Docker
 docker-compose.override.yml
 
-# Project specific
-*.csv
-/data
-/models
-/predictions
+# environment
+.venv/

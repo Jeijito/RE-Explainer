@@ -13,18 +13,7 @@ import re
 from urllib.parse import urlparse
 from .models import ViewedTopic, BookmarkedTopic, UserProfile, Definition, Container, CountySelection, UnseenDefinition, CountyPolygon
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, SearchForm
-import sys
-from pathlib import Path
-
-# Add Model directory to path for imports
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "Model" / "ml"))
-
-PREDICTOR = None
-try:
-    from predictor import get_predictor
-    PREDICTOR = get_predictor()
-except Exception as e:
-    pass
+from .simulation import SIMULATABLE_FEATURES, get_provider
 
 # Color mapping for badges
 COLOR_HEX_MAP = {
@@ -147,7 +136,7 @@ def home(request):
     return render(request, 'index.html', context)
 
 def simulator(request):
-    """Render the ML simulator page"""
+    """Render the property value simulator page (map + scenario form)"""
     selected_county = request.GET.get('county')
     
     if selected_county:
@@ -176,35 +165,20 @@ def simulator(request):
     ]
     counties.update(default_counties)
     
-    # Try to get from PREDICTOR if available
-    if PREDICTOR:
-        try:
-            predictor_counties = PREDICTOR.get_counties()
-            counties.update(predictor_counties)
-        except Exception as e:
-            pass
-    
+    # Add counties from the simulation data provider
+    provider = get_provider()
+    counties.update(provider.get_counties())
+
     # Sort and convert to list
     counties = sorted(list(counties))
-    
+
     context = {
         'counties': counties,
-        'feature_ranges': {
-            'mortgage_rate': {'min': 5.5, 'max': 8.5, 'mean': 7.0, 'p25': 6.5, 'p75': 7.5},
-            'inflation_yoy': {'min': 2.0, 'max': 4.5, 'mean': 3.2, 'p25': 2.8, 'p75': 3.6},
-            'housing_growth_pct': {'min': -0.01, 'max': 0.05, 'mean': 0.02, 'p25': 0.01, 'p75': 0.03},
-            'population_growth_pct': {'min': -0.02, 'max': 0.08, 'mean': 0.02, 'p25': 0.01, 'p75': 0.04},
-            'median_income': {'min': 50000, 'max': 120000, 'mean': 75000, 'p25': 65000, 'p75': 85000},
-        },
+        # Rendered into the page as a JavaScript object literal (json is valid JS)
+        'feature_ranges': json.dumps(provider.get_feature_ranges()),
         'selected_county': selected_county,
     }
-    
-    if PREDICTOR:
-        try:
-            context['feature_ranges'] = PREDICTOR.get_feature_ranges()
-        except Exception as e:
-            pass
-    
+
     return render(request, 'simulator.html', context)
 
 
@@ -248,17 +222,7 @@ def get_available_dates(request):
     if not county:
         return JsonResponse({"error": "County required"}, status=400)
     
-    if PREDICTOR:
-        try:
-            dates = PREDICTOR.get_available_dates(county)
-            return JsonResponse({"dates": dates})
-        except Exception as e:
-            pass
-    
-    # Mock dates for demo
-    return JsonResponse({
-        "dates": ["2024-03-31", "2024-04-30", "2024-05-31", "2024-06-30", "2024-07-31"]
-    })
+    return JsonResponse({"dates": get_provider().get_available_dates(county)})
 
 
 def get_county_ranges(request):
@@ -270,26 +234,7 @@ def get_county_ranges(request):
     if not county:
         return JsonResponse({"error": "County required"}, status=400)
     
-    if PREDICTOR:
-        try:
-            ranges = PREDICTOR.get_county_ranges(county)
-            return JsonResponse({"ranges": ranges})
-        except Exception as e:
-            pass
-    
-    # Mock ranges (same as global for demo)
-    return JsonResponse({
-        "ranges": {
-            'mortgage_rate': {'min': 5.5, 'max': 8.5, 'mean': 7.0, 'p25': 6.5, 'p75': 7.5},
-            'inflation_yoy': {'min': 2.0, 'max': 4.5, 'mean': 3.2, 'p25': 2.8, 'p75': 3.6},
-            'housing_growth_pct': {'min': -0.01, 'max': 0.05, 'mean': 0.02, 'p25': 0.01, 'p75': 0.03},
-            'population_growth_pct': {'min': -0.02, 'max': 0.08, 'mean': 0.02, 'p25': 0.01, 'p75': 0.04},
-            'median_income': {'min': 50000, 'max': 120000, 'mean': 75000, 'p25': 65000, 'p75': 85000},
-            'median_age': {'min': 30, 'max': 45, 'mean': 38, 'p25': 35, 'p75': 40},
-            'share_25_44': {'min': 20, 'max': 35, 'mean': 28, 'p25': 26, 'p75': 30},
-            'share_65_plus': {'min': 10, 'max': 25, 'mean': 17, 'p25': 14, 'p75': 20},
-        }
-    })
+    return JsonResponse({"ranges": get_provider().get_county_ranges(county)})
 
 
 def get_county_polygons(request):
@@ -379,58 +324,18 @@ def predict_api(request):
         if not county or not date:
             return JsonResponse({"error": "Missing county or date"}, status=400)
         
+        provider = get_provider()
+        
         # Handle baseline values request
         if get_baseline:
-            baseline = None
-            
-            if PREDICTOR:
-                try:
-                    baseline = PREDICTOR.get_baseline(county, date)
-                except Exception as e:
-                    pass
-            
-            if baseline:
-                return JsonResponse({
-                    "baseline_values": baseline
-                })
-            
-            # Mock baseline values fallback
-            return JsonResponse({
-                "baseline_values": {
-                    "mortgage_rate": 6.86,
-                    "inflation_yoy": 3.20,
-                    "median_income": 76367,
-                    "housing_growth_pct": 0.008,  # 0.8%
-                    "population_growth_pct": 0.005,  # 0.5%
-                    "median_age": 38.2,
-                    "share_25_44": 28.5,
-                    "share_65_plus": 16.8,
-                }
-            })
+            baseline = provider.get_baseline(county, date)
+            if baseline is None:
+                return JsonResponse({"error": f"No data for {county} on {date}"}, status=404)
+            return JsonResponse({"baseline_values": baseline})
         
-        # Handle prediction request
-        if not PREDICTOR:
-            # Return mock prediction for demo purposes
-            return JsonResponse({
-                "county": county,
-                "date": date,
-                "baseline_zhvi": 750000,
-                "baseline_pred_3mo_pct_change": 2.5,
-                "scenario_pred_3mo_pct_change": 3.2,
-                "difference_pct_points": 0.7,
-                "baseline_projected_zhvi_after_3mo": 768750,
-                "scenario_projected_zhvi_after_3mo": 777600,
-                "difference_in_projected_zhvi": 8850,
-                "confidence": {
-                    "overall": "normal",
-                    "inputs": {}
-                }
-            })
-        
-        # Extract feature changes
+        # Handle prediction request: collect the features the user changed
         changes = {}
-        for key in ['mortgage_rate', 'inflation_yoy', 'median_income', 'housing_growth_pct',
-                    'population_growth_pct', 'median_age', 'share_25_44', 'share_65_plus']:
+        for key in SIMULATABLE_FEATURES:
             if key in data and data[key] is not None:
                 try:
                     changes[key] = float(data[key])
@@ -440,7 +345,10 @@ def predict_api(request):
         if not changes:
             return JsonResponse({"error": "No feature changes provided"}, status=400)
         
-        result = PREDICTOR.predict(county, date, **changes)
+        try:
+            result = provider.predict(county, date, **changes)
+        except ValueError as e:
+            return JsonResponse({"error": str(e)}, status=400)
         return JsonResponse(result)
     
     except json.JSONDecodeError:
