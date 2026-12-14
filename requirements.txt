@@ -1,11 +1,4 @@
-Django==4.2.0
-psycopg2-binary==2.9.6
-python-decouple==3.8
-pandas==2.0.0
-scikit-learn==1.2.0
-numpy==1.23.5
-gunicorn==20.1.0
-whitenoise==6.4.0
-djangorestframework==3.14.0
-django-cors-headers==4.0.0
-pillow==10.0.0
+Django>=5.2.20,<5.3
+gunicorn>=25,<28
+whitenoise>=6.12,<7
+python-decouple>=3.8,<4
