@@ -1,6 +1,7 @@
 import re
 from django import template
 from django.utils.safestring import mark_safe
+from django.utils.html import escape
 from realestateexplainer.models import Container
 
 register = template.Library()
@@ -28,16 +29,16 @@ def linkify_containers(text):
             # Try to find the container by title (exact match)
             container = Container.objects.get(title=container_name)
             slug = container.slug
-            return f'<a href="/definitions/{slug}/" class="container-link">{container_name}</a>'
+            return f'<a href="/definitions/{slug}/" class="container-link">{escape(container_name)}</a>'
         except Container.DoesNotExist:
             # If no exact match, try case-insensitive match
             try:
                 container = Container.objects.get(title__iexact=container_name)
                 slug = container.slug
-                return f'<a href="/definitions/{slug}/" class="container-link">{container_name}</a>'
+                return f'<a href="/definitions/{slug}/" class="container-link">{escape(container_name)}</a>'
             except Container.DoesNotExist:
                 # If container not found, just return the text without a link
-                return container_name
+                return escape(container_name)
     
     # Find all /*...*/ patterns and replace with links
     result = re.sub(r'/\*([^*]+)\*/', replace_container_ref, text)
@@ -54,6 +55,9 @@ def format_definition(text):
     """
     if not text:
         return text
+    
+    # Escape HTML first so user-entered markup is shown as text
+    text = escape(text)
     
     # First, handle bold: /b text /b -> <strong>text</strong>
     text = re.sub(r'/b\s*([^/]+?)\s*/b', r'<strong>\1</strong>', text)

@@ -10,7 +10,7 @@ services:
       - "8000:8000"
     environment:
       - DEBUG=True
-      - SECRET_KEY=django-insecure-dev-key
+      - SECRET_KEY=${SECRET_KEY}
     depends_on:
       - db
 

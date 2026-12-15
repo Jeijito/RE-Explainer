@@ -227,9 +227,10 @@
 </style>
 
 <script src="{% static 'js/definition-autocomplete.js' %}"></script>
+{{ container_names|json_script:"container-names" }}
 <script>
     // Container data for autocomplete - initialize immediately after script loads
-    const containerNamesData = {{ container_names|safe }};
+    const containerNamesData = JSON.parse(document.getElementById('container-names').textContent);
     
     // Give the external script a moment to load, then initialize
     setTimeout(function() {

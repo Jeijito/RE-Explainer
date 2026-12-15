@@ -6,7 +6,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db.models import Q
-from django.utils.safestring import mark_safe
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from django.utils.text import slugify
 import json
 import re
@@ -515,7 +516,13 @@ def user_login(request):
                 messages.success(request, f'Welcome back, {user.first_name or user.username}!')
                 
                 # Redirect to referrer or next page or home
-                next_page = referrer_from_form or request.GET.get('next', 'home')
+                next_page = referrer_from_form or request.GET.get('next') or ''
+                if not url_has_allowed_host_and_scheme(
+                    next_page,
+                    allowed_hosts={request.get_host()},
+                    require_https=request.is_secure(),
+                ):
+                    next_page = 'home'
                 return redirect(next_page)
             else:
                 messages.error(request, 'Invalid username/email or password.')
@@ -525,6 +532,7 @@ def user_login(request):
     return render(request, 'auth/login.html', {'form': form})
 
 
+@require_POST
 def user_logout(request):
     """User logout view"""
     logout(request)
@@ -540,6 +548,12 @@ def user_logout(request):
     if is_admin_page:
         return redirect('home')
     
+    if not url_has_allowed_host_and_scheme(
+        referrer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        referrer = 'home'
     return redirect(referrer)
 
 
@@ -1099,7 +1113,7 @@ def edit_definition(request, container_slug, def_slug):
     context = {
         'definition': definition,
         'container': container,
-        'container_names': mark_safe(json.dumps(list(Container.objects.values_list('title', flat=True)))),
+        'container_names': list(Container.objects.values_list('title', flat=True)),
     }
     
     return render(request, 'definitions/edit_definition.html', context)
@@ -1273,7 +1287,7 @@ def edit_container(request, slug):
         'available_color_choices': available_color_choices,
         'color_hex_map': COLOR_HEX_MAP,
         'container_color_hex': COLOR_HEX_MAP.get(container.badge_color, '#6c757d'),
-        'container_names': mark_safe(json.dumps(list(Container.objects.values_list('title', flat=True)))),
+        'container_names': list(Container.objects.values_list('title', flat=True)),
     }
     return render(request, 'edit_container.html', context)
 

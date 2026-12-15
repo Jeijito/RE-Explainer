@@ -4,12 +4,14 @@ from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Read from environment variables / a .env file. The defaults below keep the
-# previous development behaviour; set real values for production.
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-dev-key-change-in-production')
-DEBUG = config('DEBUG', default=True, cast=bool)
+# Read from environment variables / a .env file. SECRET_KEY has no default:
+# Django will refuse to start without one. Set DEBUG=True in .env for development.
+SECRET_KEY = config('SECRET_KEY')
+DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='*', cast=Csv())
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+
+LOGIN_URL = 'login'
 
 INSTALLED_APPS = [
     'django.contrib.admin',
