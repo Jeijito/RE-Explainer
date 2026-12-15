@@ -73,8 +73,11 @@ class LiveSearchInstance {
             const title = this.highlightMatch(result.title, query);
             const description = this.highlightMatch(result.description || '', query);
             
+            const url = String(result.url || '');
+            const safeUrl = url.startsWith('/') ? this.escapeHtml(url) : '#';
+            
             html += `
-                <a href="${result.url}" class="search-result">
+                <a href="${safeUrl}" class="search-result">
                     <div class="search-result-title">${title}</div>
                     ${description ? `<div class="search-result-container">${description}</div>` : ''}
                 </a>
@@ -85,9 +88,19 @@ class LiveSearchInstance {
         this.dropdown.style.display = 'block';
     }
     
+    escapeHtml(s) {
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+    
     highlightMatch(text, query) {
-        const regex = new RegExp(`(${query})`, 'gi');
-        return text.replace(regex, '<strong>$1</strong>');
+        const safeQuery = this.escapeHtml(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${safeQuery})`, 'gi');
+        return this.escapeHtml(text).replace(regex, '<strong>$1</strong>');
     }
 }
 

@@ -57,6 +57,8 @@
 ### DevOps & Deployment
 - Docker & Docker Compose for containerization
 - Environment variables via python-decouple
+- Note: `docker-compose.yml` also starts a Postgres 15 `db` service, but the app does not use it yet. `settings.py` is configured for SQLite only.
+- Static files: with `DEBUG=False`, run `python manage.py collectstatic --noinput` first (the Dockerfile does this). With `DEBUG=True`, `runserver` serves them directly.
 
 ## Project Architecture
 
@@ -65,14 +67,26 @@
 2. **Definition** - Individual real estate terms and explanations
 3. **CountyPolygon** - SVG polygon data for county boundaries
 4. **CountySelection** - User county selection history
-5. **User Profile Extensions** - Custom user data and preferences
+5. **UserProfile** - Custom user data and preferences
+6. **ViewedTopic** - Topics a user has viewed (learning progress)
+7. **BookmarkedTopic** - User bookmarks with personal notes
+8. **UnseenDefinition** - Definitions a user has marked as not yet seen
+9. **PropertyListing**, **SimulationResult**, **MarketData** - Property and simulator data
 
 ### Dynamic URL Structure
 ```
-/definitions/                    → All definitions/containers
-/definitions/<slug>/             → Individual container detail
-/container/<slug>/edit/          → Admin edit interface
-/simulator/                      → Interactive county map and price simulator
+/                                          → Home
+/definitions/                              → All definitions/containers
+/definitions/manage/                       → Content management page
+/definitions/<slug>/                       → Individual container detail
+/definitions/<container>/<definition>/     → Definition detail (and /edit/)
+/container/<slug>/edit/                    → Admin edit interface
+/search/                                   → Definition search results
+/simulator/                                → Interactive county map and price simulator
+/register/, /login/, /logout/, /profile/   → Authentication and profile
+/my-bookmarks/, /learning-progress/        → Personalization
+/api/...                                   → JSON endpoints (search, predict, county polygons,
+                                             county ranges/dates, bookmarks, progress tracking)
 ```
 
 ### Key Views
@@ -94,7 +108,7 @@
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd Capstone-RE-repo
+   cd RE-Explainer
    ```
 
 2. **Create virtual environment**
@@ -116,6 +130,8 @@
    ```
 
 5. **Setup database**
+
+   `db.sqlite3` is not tracked by git, so a fresh clone starts with an empty database. The definitions and containers have to be added through the admin panel or the management pages.
    ```bash
    python manage.py migrate
    python manage.py createsuperuser
@@ -153,7 +169,7 @@
 
 ## File Structure
 ```
-Capstone-RE-repo/
+RE-Explainer/
 ├── manage.py
 ├── requirements.txt
 ├── docker-compose.yml
@@ -169,6 +185,10 @@ Capstone-RE-repo/
     ├── urls.py                   
     ├── forms.py                 
     ├── admin.py                   
+    ├── apps.py
+    ├── context_processors.py
+    ├── templatetags/
+    │   └── definition_filters.py
     ├── simulation/                # Simulator data layer (placeholder provider)
     │   ├── base.py                # SimulationProvider interface
     │   └── mock.py                # Deterministic placeholder data
@@ -176,12 +196,16 @@ Capstone-RE-repo/
     ├── static/
     │   ├── css/
     │   │   └── styles.css
+    │   ├── images/
     │   └── js/
     │       ├── definition-autocomplete.js
     │       └── live-search.js
     ├── templates/
     │   ├── base.html
+    │   ├── index.html
     │   ├── definitions.html
+    │   ├── edit_container.html
+    │   ├── edit_definitions_page.html
     │   ├── simulator.html
     │   ├── admin/                 
     │   ├── auth/                  

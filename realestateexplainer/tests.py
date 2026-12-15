@@ -205,3 +205,54 @@ class CoreWorkflowSmokeTests(TestCase):
     def test_staff_pages_require_staff(self):
         self.client.login(username="learner", password="pw-for-tests-123")
         self.assertEqual(self.client.get(reverse("edit_container", args=["freehold"])).status_code, 302)
+
+
+class SecurityFixTests(TestCase):
+    """Open redirect, XSS escaping and LOGIN_URL behaviour."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("sec", "sec@example.com", "pw12345!")
+        self.container = Container.objects.create(title="Sec Box", slug="sec-box")
+
+    def _login(self, referrer):
+        return self.client.post(
+            reverse("login"),
+            {"username": "sec", "password": "pw12345!", "referrer": referrer},
+        )
+
+    def test_login_rejects_offsite_redirect(self):
+        resp = self._login("https://example.com/evil")
+        self.assertRedirects(resp, reverse("home"), fetch_redirect_response=False)
+
+    def test_login_allows_local_path(self):
+        resp = self._login("/definitions/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], "/definitions/")
+
+    def test_logout_requires_post(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+
+    def test_logout_rejects_offsite_referer(self):
+        self.client.force_login(self.user)
+        resp = self.client.post(reverse("logout"), HTTP_REFERER="https://example.com/x")
+        self.assertRedirects(resp, reverse("home"), fetch_redirect_response=False)
+
+    def test_script_in_definition_is_escaped(self):
+        Definition.objects.create(
+            container=self.container,
+            slug="xss",
+            definition="<script>alert(1)</script> /b bold /b",
+        )
+        resp = self.client.get(
+            reverse("container_detail", args=[self.container.slug])
+        )
+        self.assertContains(resp, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        self.assertNotContains(resp, "<script>alert(1)</script>")
+        self.assertContains(resp, "<strong>bold</strong>")
+
+    def test_edit_page_redirects_anonymous_to_login(self):
+        url = reverse("edit_container", args=[self.container.slug])
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(resp["Location"].startswith("/login/"))

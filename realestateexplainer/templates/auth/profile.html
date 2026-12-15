@@ -80,7 +80,10 @@
                     <p><strong>Last Login:</strong> {{ user.last_login|date:"M d, Y H:i" }}</p>
                     <p><strong>Member ID:</strong> {{ user.id }}</p>
                     
-                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Log Out</a>
+                    <form method="post" action="{% url 'logout' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Log Out</button>
+                    </form>
                 </div>
             </div>
         </div>
