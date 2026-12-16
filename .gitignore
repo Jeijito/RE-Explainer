@@ -51,3 +51,5 @@ docker-compose.override.yml
 
 # environment
 .venv/
+.neon
+node_modules/
