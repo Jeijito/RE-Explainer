@@ -41,7 +41,7 @@ class Container(models.Model):
     ]
     
     title = models.CharField(max_length=200, unique=True)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(max_length=255, unique=True)
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='other')
     badge_color = models.CharField(max_length=20, choices=BADGE_COLOR_CHOICES, default='success')
     description = models.TextField(blank=True)
@@ -61,11 +61,13 @@ class Container(models.Model):
     def get_display_color(self):
         """Get the badge color to display"""
         # If this container uses the default color and has a parent, inherit from parent
-        if self.badge_color == 'success' and self.parent_id:
-            # Fetch fresh parent from DB to avoid cache issues
-            parent = Container.objects.get(id=self.parent_id)
-            return parent.get_display_color()
-        return self.badge_color
+        # Walk up via the (cacheable) parent relation instead of re-fetching
+        # each ancestor by id; callers can select_related('parent') to avoid
+        # extra queries.
+        node = self
+        while node.badge_color == 'success' and node.parent_id:
+            node = node.parent
+        return node.badge_color
     
     def get_definitions(self):
         """Get all definitions in this container"""
@@ -79,7 +81,7 @@ class Container(models.Model):
 class Definition(models.Model):
     """Model for real estate definitions"""
     container = models.ForeignKey(Container, on_delete=models.CASCADE, related_name='definitions', null=True, blank=True)
-    slug = models.SlugField()
+    slug = models.SlugField(max_length=255)
     definition = models.TextField(help_text="Use - for bullet points, /b text /b for bold, [text] for italic")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -89,7 +91,7 @@ class Definition(models.Model):
         ordering = ['slug']
 
     def __str__(self):
-        return self.container.title if self.container else 'Unknown'
+        return self.container.title if self.container_id else 'Unknown'
     
     def get_display_color(self):
         """Get the badge color to display from container"""
@@ -259,9 +261,20 @@ class UserProfile(models.Model):
         return f"{self.user.username}'s Profile"
 
 
+def _resolve_container_for_slug(slug):
+    """Return the Container whose slug matches, or None (search rows, definition bookmarks)."""
+    if not slug or slug.startswith('search-'):
+        return None
+    return Container.objects.filter(slug=slug).first()
+
+
 class ViewedTopic(models.Model):
     """Track topics viewed by users for progress tracking"""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='viewed_topics')
+    # Real link to the content. Null for rows that are not containers (e.g. the
+    # "search-<query>" activity rows). topic_slug/topic_title are kept as the
+    # original lookup key and display snapshot.
+    container = models.ForeignKey(Container, on_delete=models.CASCADE, null=True, blank=True, related_name='viewed_by')
     topic_slug = models.CharField(max_length=200)  # Slug of the viewed page
     topic_title = models.CharField(max_length=200)
     viewed_at = models.DateTimeField(auto_now_add=True)
@@ -274,6 +287,13 @@ class ViewedTopic(models.Model):
         verbose_name = "Viewed Topic"
         verbose_name_plural = "Viewed Topics"
 
+    def save(self, *args, **kwargs):
+        if self.container_id is None:
+            self.container = _resolve_container_for_slug(self.topic_slug)
+            if self.container_id and 'update_fields' in kwargs and kwargs['update_fields'] is not None:
+                kwargs['update_fields'] = list(kwargs['update_fields']) + ['container']
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.user.username} viewed {self.topic_title}"
 
@@ -281,6 +301,8 @@ class ViewedTopic(models.Model):
 class BookmarkedTopic(models.Model):
     """Allow users to bookmark topics for later reference"""
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookmarked_topics')
+    # Set when the bookmark points at a container; null for definition bookmarks.
+    container = models.ForeignKey(Container, on_delete=models.CASCADE, null=True, blank=True, related_name='bookmarked_by')
     topic_slug = models.CharField(max_length=200)
     topic_title = models.CharField(max_length=200)
     category = models.CharField(max_length=100, blank=True)
@@ -292,6 +314,13 @@ class BookmarkedTopic(models.Model):
         ordering = ['-bookmarked_at']
         verbose_name = "Bookmarked Topic"
         verbose_name_plural = "Bookmarked Topics"
+
+    def save(self, *args, **kwargs):
+        if self.container_id is None:
+            self.container = _resolve_container_for_slug(self.topic_slug)
+            if self.container_id and 'update_fields' in kwargs and kwargs['update_fields'] is not None:
+                kwargs['update_fields'] = list(kwargs['update_fields']) + ['container']
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.user.username} bookmarked {self.topic_title}"
@@ -310,7 +339,7 @@ class UnseenDefinition(models.Model):
         verbose_name_plural = "Unseen Definitions"
 
     def __str__(self):
-        return f"{self.user.username} marked {self.definition.slug} as unseen"
+        return f"{self.user.username} marked {self.container.slug} as unseen"
 
 
 class CountyPolygon(models.Model):
