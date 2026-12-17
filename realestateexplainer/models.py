@@ -7,16 +7,6 @@ class Container(models.Model):
     Represents a page/section in the definitions hierarchy
     Examples: Estates, Deeds, Freehold, etc.
     """
-    CATEGORY_CHOICES = [
-        ('estates', 'Estates'),
-        ('deeds', 'Deeds'),
-        ('encumbrances', 'Encumbrances'),
-        ('acquisitions', 'Acquisitions & Transfers'),
-        ('title', 'Title & Ownership'),
-        ('recording', 'Recording & Acknowledgment'),
-        ('other', 'Other'),
-    ]
-    
     BADGE_COLOR_CHOICES = [
         ('primary', 'Blue'),
         ('secondary', 'Gray'),
@@ -42,7 +32,10 @@ class Container(models.Model):
     
     title = models.CharField(max_length=200, unique=True)
     slug = models.SlugField(max_length=255, unique=True)
-    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='other')
+    # Holds the root container's title, copied down to descendants (see
+    # edit_definitions_page). Must be at least as wide as `title`, otherwise
+    # Postgres rejects a long root title with a DataError.
+    category = models.CharField(max_length=200, default='other')
     badge_color = models.CharField(max_length=20, choices=BADGE_COLOR_CHOICES, default='success')
     description = models.TextField(blank=True)
     parent = models.ForeignKey('self', on_delete=models.CASCADE, related_name='sub_containers', null=True, blank=True)

@@ -1392,12 +1392,27 @@ def edit_definitions_page(request):
                 if Container.objects.filter(title=new_title).exclude(pk=container.pk).exists():
                     messages.error(request, f"A container named '{new_title}' already exists. Please choose a different name.")
                 else:
+                    renamed = container.category != new_title
                     container.title = new_title
+                    # Category mirrors the root container's title, so keep it in
+                    # step with the rename.
+                    container.category = new_title
                     container.description = request.POST.get('description', container.description)
                     badge_color = request.POST.get('badge_color', container.badge_color).strip()
                     if badge_color in VALID_BADGE_COLORS:
                         container.badge_color = badge_color
                     container.save()
+                    if renamed:
+                        # Descendants inherited the old category at creation time;
+                        # walk the tree level by level and bring them along.
+                        level = [container.pk]
+                        while level:
+                            level = list(
+                                Container.objects.filter(parent_id__in=level)
+                                .values_list('pk', flat=True)
+                            )
+                            if level:
+                                Container.objects.filter(pk__in=level).update(category=new_title)
                     messages.success(request, f"Container '{container.title}' updated successfully!")
             except Container.DoesNotExist:
                 messages.error(request, "Container not found.")
