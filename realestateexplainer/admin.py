@@ -20,7 +20,9 @@ class ContainerAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
-    readonly_fields = ('created_at', 'updated_at')
+    # `category` mirrors the root container's title and is maintained by
+    # edit_definitions_page; shown here, but not editable from this form.
+    readonly_fields = ('category', 'created_at', 'updated_at')
     
     def children_count(self, obj):
         """Display number of sub-containers"""

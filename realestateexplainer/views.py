@@ -5,12 +5,14 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth.models import User
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.utils.text import slugify
+from django.utils import timezone
 import json
 import re
+from collections import defaultdict
 from urllib.parse import urlparse
 from .models import ViewedTopic, BookmarkedTopic, UserProfile, Definition, Container, CountySelection, UnseenDefinition, CountyPolygon
 from .forms import UserRegistrationForm, UserLoginForm, UserProfileForm, SearchForm
@@ -40,11 +42,14 @@ COLOR_HEX_MAP = {
     'rose': '#e91e63',
 }
 
+VALID_BADGE_COLORS = {code for code, _ in Container.BADGE_COLOR_CHOICES}
+
+
 def home(request):
     """Render the home page"""
-    from django.db.models import F, Sum
+    from django.db.models import Sum
     
-    featured_containers = Container.objects.filter(
+    featured_containers = Container.objects.select_related('parent').filter(
         parent__isnull=False,
         definitions__isnull=False
     ).annotate(
@@ -136,18 +141,26 @@ def home(request):
     }
     return render(request, 'index.html', context)
 
+def _bump_county_view(county):
+    """Atomically increment a county's view counter (creating it on first view)."""
+    updated = CountySelection.objects.filter(county=county).update(
+        view_count=F('view_count') + 1, last_viewed=timezone.now()
+    )
+    if not updated:
+        _, created = CountySelection.objects.get_or_create(county=county, defaults={'view_count': 1})
+        if not created:  # lost a creation race; count this view on the existing row
+            CountySelection.objects.filter(county=county).update(
+                view_count=F('view_count') + 1, last_viewed=timezone.now()
+            )
+    return CountySelection.objects.get(county=county)
+
+
 def simulator(request):
     """Render the property value simulator page (map + scenario form)"""
     selected_county = request.GET.get('county')
     
     if selected_county:
-        county_obj, created = CountySelection.objects.get_or_create(
-            county=selected_county,
-            defaults={'view_count': 1}
-        )
-        if not created:
-            county_obj.view_count += 1
-            county_obj.save(update_fields=['view_count', 'last_viewed'])
+        _bump_county_view(selected_county)
     
     # Get all counties from multiple sources
     counties = set()
@@ -198,13 +211,7 @@ def track_county_view(request):
         # Strip whitespace from county name
         county = county.strip()
         
-        county_obj, created = CountySelection.objects.get_or_create(
-            county=county,
-            defaults={'view_count': 1}
-        )
-        if not created:
-            county_obj.view_count += 1
-            county_obj.save()
+        county_obj = _bump_county_view(county)
         
         return JsonResponse({"success": True, "view_count": county_obj.view_count})
     except Exception as e:
@@ -377,7 +384,7 @@ def container_detail(request, slug):
     DYNAMIC VIEW: Render any container and its content
     This replaces all the hardcoded individual page views
     """
-    container = get_object_or_404(Container, slug=slug)
+    container = get_object_or_404(Container.objects.select_related('parent__parent'), slug=slug)
     
     # Ensure container has a badge_color (default to success if not set)
     if not container.badge_color or container.badge_color == '':
@@ -407,8 +414,7 @@ def container_detail(request, slug):
     
     # Increment definition view count if it exists
     if definition:
-        definition.view_count += 1
-        definition.save(update_fields=['view_count'])
+        Definition.objects.filter(pk=definition.pk).update(view_count=F('view_count') + 1)
     
     # Get breadcrumb path
     breadcrumb = []
@@ -423,12 +429,12 @@ def container_detail(request, slug):
     if request.user.is_authenticated:
         is_container_viewed = ViewedTopic.objects.filter(
             user=request.user,
-            topic_slug=slug
+            container=container
         ).exists()
         # Check if user has bookmarked this container
         is_bookmarked = BookmarkedTopic.objects.filter(
             user=request.user,
-            topic_slug=slug
+            container=container
         ).exists()
     
     context = {
@@ -588,57 +594,53 @@ def profile(request):
     return render(request, 'auth/profile.html', context)
 
 
-def is_definition_seen(user, definition):
-    """Check if a definition is seen (not unseen)"""
-    # Seen if: ViewedTopic exists for the container AND UnseenDefinition does NOT exist
-    # Check using the container's slug, not the definition's slug
-    if definition.container:
-        is_viewed = ViewedTopic.objects.filter(user=user, topic_slug=definition.container.slug).exists()
-        is_unseen = UnseenDefinition.objects.filter(user=user, container=definition.container).exists()
-    else:
-        is_viewed = ViewedTopic.objects.filter(user=user, topic_slug=definition.slug).exists()
-        is_unseen = False
-    return is_viewed and not is_unseen
+def _load_progress_data(user):
+    """
+    Load everything the progress tree needs in four queries, instead of several
+    queries per container/definition.
+    """
+    children = defaultdict(list)  # parent_id -> [Container] (Meta ordering: order, title)
+    containers = {}
+    for c in Container.objects.only('id', 'title', 'slug', 'parent_id', 'order'):
+        containers[c.id] = c
+        children[c.parent_id].append(c)
+
+    definitions = defaultdict(list)  # container_id -> [(id, slug)] ordered by slug
+    for def_id, slug, container_id in (
+        Definition.objects.filter(container__isnull=False)
+        .order_by('slug').values_list('id', 'slug', 'container_id')
+    ):
+        definitions[container_id].append((def_id, slug))
+
+    viewed = set(
+        ViewedTopic.objects.filter(user=user, container__isnull=False)
+        .values_list('container_id', flat=True)
+    )
+    unseen = set(UnseenDefinition.objects.filter(user=user).values_list('container_id', flat=True))
+    return {'containers': containers, 'children': children, 'definitions': definitions,
+            'viewed': viewed, 'unseen': unseen}
 
 
-def is_container_seen(user, container):
-    """Check if a container is seen (visited)"""
-    # Just check if ViewedTopic exists for this container
-    return ViewedTopic.objects.filter(user=user, topic_slug=container.slug).exists()
+def _build_node(container, data):
+    # A definition is seen if its container was visited and not marked unseen.
+    container_viewed = container.id in data['viewed']
+    def_seen = container_viewed and container.id not in data['unseen']
+    def_list = [{
+        'id': f'def-{def_id}',
+        'title': def_slug,
+        'type': 'definition',
+        'definition_id': def_id,
+        'container_slug': container.slug,
+        'definition_slug': def_slug,
+        'self_seen': def_seen,
+        'is_complete': def_seen,
+    } for def_id, def_slug in data['definitions'].get(container.id, [])]
 
-
-def get_definition_status(user, definition):
-    """Get status of a definition: 'seen' or 'unseen'"""
-    return 'seen' if is_definition_seen(user, definition) else 'unseen'
-
-
-def build_raw_tree(user, container=None):
-    """Build raw tree structure without applying display statuses."""
-    if container is None:
-        roots = Container.objects.filter(parent__isnull=True).order_by('order', 'title')
-        return [build_raw_tree(user, c) for c in roots]
-
-    definitions = container.get_definitions()
-    def_list = []
-    for definition in definitions:
-        seen = is_definition_seen(user, definition)
-        def_list.append({
-            'id': f'def-{definition.id}',
-            'title': definition.slug,
-            'type': 'definition',
-            'definition_id': definition.id,
-            'container_slug': container.slug,
-            'definition_slug': definition.slug,
-            'self_seen': seen,
-            'is_complete': seen,
-        })
-
-    sub_container_list = [build_raw_tree(user, sub) for sub in container.get_sub_containers()]
-    self_seen = is_container_seen(user, container)
+    sub_container_list = [_build_node(sub, data) for sub in data['children'].get(container.id, [])]
 
     all_defs_complete = all(d['is_complete'] for d in def_list) if def_list else True
     all_children_complete = all(c['is_complete'] for c in sub_container_list) if sub_container_list else True
-    is_complete = self_seen and all_defs_complete and all_children_complete
+    is_complete = container_viewed and all_defs_complete and all_children_complete
 
     pending_count = (
         sum(1 for d in def_list if not d['is_complete']) +
@@ -654,9 +656,17 @@ def build_raw_tree(user, container=None):
         'definitions': def_list,
         'sub_containers': sub_container_list,
         'pending_count': pending_count,
-        'self_seen': self_seen,
+        'self_seen': container_viewed,
         'is_complete': is_complete,
     }
+
+
+def build_raw_tree(user, container=None):
+    """Build raw tree structure without applying display statuses."""
+    data = _load_progress_data(user)
+    if container is None:
+        return [_build_node(c, data) for c in data['children'].get(None, [])]
+    return _build_node(data['containers'].get(container.id, container), data)
 
 
 def apply_display_status(node, ancestor_chain_complete=True):
@@ -713,27 +723,34 @@ def learning_progress(request):
 
 def mark_definition_unseen_recursive(user, definition):
     """Mark a definition's container as unseen."""
-    if definition.container:
-        UnseenDefinition.objects.get_or_create(user=user, container=definition.container)
+    if definition.container_id:
+        UnseenDefinition.objects.get_or_create(user=user, container_id=definition.container_id)
 
 
 def mark_container_unseen_recursive(user, container):
     """
     Mark this container and its entire subtree as unseen.
-    - remove ViewedTopic for this container
-    - mark this container's definitions unseen
-    - recurse into child containers
+    - remove ViewedTopic for every container in the subtree
+    - mark every container in the subtree that holds definitions as unseen
+    Done with a fixed number of queries regardless of subtree size.
     """
-    # Make THIS container unseen
-    ViewedTopic.objects.filter(user=user, topic_slug=container.slug).delete()
+    children = defaultdict(list)
+    for cid, parent_id in Container.objects.values_list('id', 'parent_id'):
+        children[parent_id].append(cid)
 
-    # Mark direct definitions unseen
-    for definition in container.get_definitions():
-        mark_definition_unseen_recursive(user, definition)
+    subtree, stack = [], [container.id]
+    while stack:
+        cid = stack.pop()
+        subtree.append(cid)
+        stack.extend(children.get(cid, []))
 
-    # Recurse into child containers
-    for sub_container in container.get_sub_containers():
-        mark_container_unseen_recursive(user, sub_container)
+    ViewedTopic.objects.filter(user=user, container_id__in=subtree).delete()
+
+    with_definitions = Definition.objects.filter(container_id__in=subtree).order_by().values_list('container_id', flat=True).distinct()
+    UnseenDefinition.objects.bulk_create(
+        [UnseenDefinition(user=user, container_id=cid) for cid in with_definitions],
+        ignore_conflicts=True,
+    )
 
 
 @login_required(login_url='login')
@@ -786,9 +803,11 @@ def reset_progress_api(request):
         UnseenDefinition.objects.filter(user=request.user).delete()
         
         # Create UnseenDefinition for ALL containers (mark all as unseen)
-        all_containers = Container.objects.all()
-        for container in all_containers:
-            UnseenDefinition.objects.get_or_create(user=request.user, container=container)
+        UnseenDefinition.objects.bulk_create(
+            [UnseenDefinition(user=request.user, container_id=cid)
+             for cid in Container.objects.values_list('id', flat=True)],
+            ignore_conflicts=True,
+        )
         
         unseen_count = UnseenDefinition.objects.filter(user=request.user).count()
         
@@ -819,7 +838,7 @@ def toggle_container_status_api(request):
         # Check if currently viewed
         is_currently_viewed = ViewedTopic.objects.filter(
             user=request.user,
-            topic_slug=container_slug
+            container=container
         ).exists()
         
         if is_currently_viewed:
@@ -832,7 +851,7 @@ def toggle_container_status_api(request):
             ViewedTopic.objects.get_or_create(
                 user=request.user,
                 topic_slug=container_slug,
-                defaults={'topic_title': container.title}
+                defaults={'topic_title': container.title, 'container': container}
             )
             UnseenDefinition.objects.filter(user=request.user, container=container).delete()
             new_status = 'seen'
@@ -859,8 +878,8 @@ def my_bookmarks(request):
     definition_bookmarks = []
     
     for bookmark in all_bookmarks:
-        # Check if it's a container
-        if Container.objects.filter(slug=bookmark.topic_slug).exists():
+        # Container bookmarks carry a real container link
+        if bookmark.container_id:
             container_bookmarks.append(bookmark)
         else:
             definition_bookmarks.append(bookmark)
@@ -899,7 +918,7 @@ def toggle_bookmark(request, topic_slug):
                 user=request.user,
                 topic_slug=topic_slug,
                 defaults={
-                    'topic_title': topic_title,
+                    'topic_title': topic_title[:200],
                     'notes': ''  # Database requires notes field (from migration)
                 }
             )
@@ -965,13 +984,14 @@ def track_topic_view(request, topic_slug, topic_title):
         topic, created = ViewedTopic.objects.get_or_create(
             user=request.user,
             topic_slug=topic_slug,
-            defaults={'topic_title': topic_title}
+            defaults={'topic_title': topic_title[:200]}
         )
         
         if not created:
-            # Update view count and last viewed time
-            topic.view_count += 1
-            topic.save(update_fields=['view_count', 'last_viewed'])
+            # Atomic increment; last_viewed (auto_now) is refreshed explicitly
+            ViewedTopic.objects.filter(pk=topic.pk).update(
+                view_count=F('view_count') + 1, last_viewed=timezone.now()
+            )
         
         return JsonResponse({'success': True})
     
@@ -994,7 +1014,7 @@ def search_definitions_api(request):
     containers = Container.objects.filter(
         Q(title__icontains=query) |
         Q(description__icontains=query)
-    ).distinct().order_by('title')[:20]
+    ).order_by('title')[:20]
     
     results = [
         {
@@ -1022,14 +1042,14 @@ def search_definitions(request):
             results = Container.objects.filter(
                 Q(title__icontains=query) |
                 Q(description__icontains=query)
-            ).distinct().order_by('title')
+            ).order_by('title')
             
             # Track the search if user is authenticated
             if request.user.is_authenticated:
                 ViewedTopic.objects.get_or_create(
                     user=request.user,
-                    topic_slug=f'search-{query}',
-                    defaults={'topic_title': f'Search: {query}'}
+                    topic_slug=f'search-{query}'[:200],
+                    defaults={'topic_title': f'Search: {query}'[:200]}
                 )
     
     context = {
@@ -1045,20 +1065,19 @@ def search_definitions(request):
 def definition_detail(request, container_slug, def_slug):
     """View a single definition from the database"""
     # Get container first
-    container = get_object_or_404(Container, slug=container_slug)
+    container = get_object_or_404(Container.objects.select_related('parent__parent'), slug=container_slug)
     # Then get definition by container + slug
     definition = get_object_or_404(Definition, container=container, slug=def_slug)
     
     # Increment definition view count
-    definition.view_count += 1
-    definition.save(update_fields=['view_count'])
+    Definition.objects.filter(pk=definition.pk).update(view_count=F('view_count') + 1)
     
     # Check if container is seen (but don't automatically mark it)
     is_container_viewed = False
     if request.user.is_authenticated:
         is_container_viewed = ViewedTopic.objects.filter(
             user=request.user,
-            topic_slug=definition.container.slug
+            container=container
         ).exists()
     
     # Check if user has bookmarked this
@@ -1075,6 +1094,7 @@ def definition_detail(request, container_slug, def_slug):
     ).exclude(slug=def_slug)[:5]
     
     # Get the color to display (from container)
+    definition.container = container  # already loaded; avoids a re-fetch
     display_color = definition.get_display_color()
     
     context = {
@@ -1162,14 +1182,18 @@ def edit_container(request, slug):
         action = request.POST.get('action')
         
         if action == 'edit_container':
-            container.title = request.POST.get('title', container.title)
-            container.description = request.POST.get('description', container.description)
-            badge_color = request.POST.get('badge_color', container.badge_color).strip()
-            if badge_color:
-                container.badge_color = badge_color
-            container.save()
-            
-            messages.success(request, f"Container '{container.title}' updated successfully!")
+            new_title = request.POST.get('title', container.title).strip() or container.title
+            if Container.objects.filter(title=new_title).exclude(pk=container.pk).exists():
+                messages.error(request, f"A container named '{new_title}' already exists. Please choose a different name.")
+            else:
+                container.title = new_title
+                container.description = request.POST.get('description', container.description)
+                badge_color = request.POST.get('badge_color', container.badge_color).strip()
+                if badge_color in VALID_BADGE_COLORS:
+                    container.badge_color = badge_color
+                container.save()
+                
+                messages.success(request, f"Container '{container.title}' updated successfully!")
         
         elif action == 'add_definition':
             # Check if container already has a definition
@@ -1212,6 +1236,8 @@ def edit_container(request, slug):
                     slug_cont = title_slug
                 
                 # Ensure slug is unique
+                # Leave room for the numeric suffix within Container.slug's max_length
+                slug_cont = slug_cont[:240]
                 base_slug = slug_cont
                 counter = 1
                 while Container.objects.filter(slug=slug_cont).exists():
@@ -1330,6 +1356,8 @@ def edit_definitions_page(request):
             title = request.POST.get('title', '').strip()
             description = request.POST.get('description', '').strip()
             badge_color = request.POST.get('badge_color', 'success').strip()
+            if badge_color not in VALID_BADGE_COLORS:
+                badge_color = 'success'
             
             if not title:
                 messages.error(request, "Title is required.")
@@ -1360,13 +1388,32 @@ def edit_definitions_page(request):
             container_id = request.POST.get('container_id')
             try:
                 container = Container.objects.get(id=container_id, parent__isnull=True)
-                container.title = request.POST.get('title', container.title)
-                container.description = request.POST.get('description', container.description)
-                badge_color = request.POST.get('badge_color', container.badge_color).strip()
-                if badge_color:
-                    container.badge_color = badge_color
-                container.save()
-                messages.success(request, f"Container '{container.title}' updated successfully!")
+                new_title = request.POST.get('title', container.title).strip() or container.title
+                if Container.objects.filter(title=new_title).exclude(pk=container.pk).exists():
+                    messages.error(request, f"A container named '{new_title}' already exists. Please choose a different name.")
+                else:
+                    renamed = container.category != new_title
+                    container.title = new_title
+                    # Category mirrors the root container's title, so keep it in
+                    # step with the rename.
+                    container.category = new_title
+                    container.description = request.POST.get('description', container.description)
+                    badge_color = request.POST.get('badge_color', container.badge_color).strip()
+                    if badge_color in VALID_BADGE_COLORS:
+                        container.badge_color = badge_color
+                    container.save()
+                    if renamed:
+                        # Descendants inherited the old category at creation time;
+                        # walk the tree level by level and bring them along.
+                        level = [container.pk]
+                        while level:
+                            level = list(
+                                Container.objects.filter(parent_id__in=level)
+                                .values_list('pk', flat=True)
+                            )
+                            if level:
+                                Container.objects.filter(pk__in=level).update(category=new_title)
+                    messages.success(request, f"Container '{container.title}' updated successfully!")
             except Container.DoesNotExist:
                 messages.error(request, "Container not found.")
         

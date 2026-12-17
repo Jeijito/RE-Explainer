@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   web:
     build: .
@@ -11,19 +9,4 @@ services:
     environment:
       - DEBUG=True
       - SECRET_KEY=${SECRET_KEY}
-    depends_on:
-      - db
-
-  db:
-    image: postgres:15
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_DB=realestateexplainer
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-    ports:
-      - "5432:5432"
-
-volumes:
-  postgres_data:
+      - DATABASE_URL=${DATABASE_URL}

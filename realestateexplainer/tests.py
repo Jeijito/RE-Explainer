@@ -256,3 +256,145 @@ class SecurityFixTests(TestCase):
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 302)
         self.assertTrue(resp["Location"].startswith("/login/"))
+
+
+# ---------------------------------------------------------------------------
+# Database-layer tests: progress tree, counters, container links, migration
+# ---------------------------------------------------------------------------
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from .models import BookmarkedTopic, UnseenDefinition, ViewedTopic
+from .views import build_container_tree
+
+
+class ProgressDataTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("u", password="pw")
+        self.root = Container.objects.create(title="Root", slug="root")
+        self.kid = Container.objects.create(title="Kid", slug="kid", parent=self.root)
+        self.kid2 = Container.objects.create(title="Kid2", slug="kid2", parent=self.root)
+        for c in (self.root, self.kid, self.kid2):
+            Definition.objects.create(container=c, slug=c.slug, definition="x")
+
+    def status(self, tree, slug):
+        def walk(n):
+            if n["container_slug"] == slug:
+                return n
+            for c in n["sub_containers"]:
+                r = walk(c)
+                if r:
+                    return r
+        for root in tree:
+            r = walk(root)
+            if r:
+                return r["status"], r["definitions"][0]["status"]
+
+    def test_viewed_topic_save_links_container(self):
+        vt = ViewedTopic.objects.create(user=self.user, topic_slug="kid", topic_title="Kid")
+        self.assertEqual(vt.container, self.kid)
+        bm = BookmarkedTopic.objects.create(user=self.user, topic_slug="nope", topic_title="n")
+        self.assertIsNone(bm.container)
+        s = ViewedTopic.objects.create(user=self.user, topic_slug="search-abc", topic_title="s")
+        self.assertIsNone(s.container)
+
+    def test_status_semantics(self):
+        tree = build_container_tree(self.user)
+        self.assertEqual(self.status(tree, "root"), ("unseen", "unseen"))
+        for slug in ("root", "kid", "kid2"):
+            ViewedTopic.objects.create(user=self.user, topic_slug=slug, topic_title=slug)
+        tree = build_container_tree(self.user)
+        self.assertEqual(self.status(tree, "root"), ("seen", "seen"))
+        UnseenDefinition.objects.create(user=self.user, container=self.kid)
+        tree = build_container_tree(self.user)
+        self.assertEqual(self.status(tree, "kid"), ("partial", "unseen"))
+        self.assertEqual(self.status(tree, "root")[0], "partial")
+        self.assertEqual(tree[0]["pending_count"], 1)
+
+    def test_tree_query_count_is_constant(self):
+        for i in range(30):
+            c = Container.objects.create(title=f"C{i}", slug=f"c{i}", parent=self.kid)
+            Definition.objects.create(container=c, slug=c.slug, definition="x")
+        with CaptureQueriesContext(connection) as ctx:
+            build_container_tree(self.user)
+        self.assertLessEqual(len(ctx), 4)
+
+    def test_mark_unseen_recursive_and_reset(self):
+        self.client.login(username="u", password="pw")
+        for slug in ("root", "kid", "kid2"):
+            ViewedTopic.objects.create(user=self.user, topic_slug=slug, topic_title=slug)
+        r = self.client.post(reverse("mark_unseen_api"), json.dumps({"type": "container", "id": self.root.id}),
+                             content_type="application/json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(ViewedTopic.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(UnseenDefinition.objects.filter(user=self.user).count(), 3)
+        r = self.client.post(reverse("reset_progress_api"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(UnseenDefinition.objects.filter(user=self.user).count(), 3)
+
+    def test_counters_are_incremented_in_database(self):
+        d = self.root.definitions.get()
+        self.client.get(reverse("container_detail", args=["root"]))
+        self.client.get(reverse("container_detail", args=["root"]))
+        d.refresh_from_db()
+        self.assertEqual(d.view_count, 2)
+        self.client.login(username="u", password="pw")
+        for _ in range(3):
+            self.client.post(reverse("track_topic_view", args=["root", "Root"]))
+        self.assertEqual(ViewedTopic.objects.get(user=self.user).view_count, 3)
+        for _ in range(2):
+            self.client.post(reverse("track_county_view"), json.dumps({"county": "Kern"}),
+                             content_type="application/json")
+        self.assertEqual(CountySelection.objects.get(county="Kern").view_count, 2)
+
+    def test_bookmark_listing_and_str(self):
+        self.client.login(username="u", password="pw")
+        BookmarkedTopic.objects.create(user=self.user, topic_slug="kid", topic_title="Kid")
+        BookmarkedTopic.objects.create(user=self.user, topic_slug="gone", topic_title="Gone")
+        r = self.client.get(reverse("my_bookmarks"))
+        self.assertEqual(len(r.context["container_bookmarks"]), 1)
+        self.assertEqual(len(r.context["definition_bookmarks"]), 1)
+        u = UnseenDefinition.objects.create(user=self.user, container=self.kid)
+        self.assertIn("kid", str(u))
+
+    def test_deleting_container_removes_links(self):
+        ViewedTopic.objects.create(user=self.user, topic_slug="kid", topic_title="Kid")
+        self.kid.delete()
+        self.assertFalse(ViewedTopic.objects.filter(user=self.user).exists())
+
+
+class FollowUpFixTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("f", password="pw")
+        self.client.login(username="f", password="pw")
+
+    def test_bookmark_title_truncated_and_identity_unchanged(self):
+        r = self.client.post(reverse("toggle_bookmark", args=["some-topic"]),
+                             json.dumps({"topic_title": "T" * 300}),
+                             content_type="application/json", headers={"X-Requested-With": "XMLHttpRequest"})
+        self.assertTrue(r.json()["success"])
+        bm = BookmarkedTopic.objects.get(user=self.user)
+        self.assertEqual(len(bm.topic_title), 200)
+        self.assertEqual(bm.topic_slug, "some-topic")
+        # toggling again (identified by slug) removes it
+        self.client.post(reverse("toggle_bookmark", args=["some-topic"]),
+                         json.dumps({"topic_title": "T" * 300}),
+                         content_type="application/json", headers={"X-Requested-With": "XMLHttpRequest"})
+        self.assertFalse(BookmarkedTopic.objects.exists())
+
+    def test_unseen_query_has_unique_container_ids(self):
+        from .views import mark_container_unseen_recursive
+        c = Container.objects.create(title="C", slug="c")
+        for s in ("a", "b", "c"):
+            Definition.objects.create(container=c, slug=s, definition="x")
+        with CaptureQueriesContext(connection) as ctx:
+            mark_container_unseen_recursive(self.user, c)
+        inserts = [q for q in ctx.captured_queries if q["sql"].startswith("INSERT")]
+        self.assertEqual(len(inserts), 1)
+        self.assertEqual(UnseenDefinition.objects.filter(user=self.user).count(), 1)
+
+    def test_long_slugs_supported(self):
+        slug = "x" * 200
+        c = Container.objects.create(title="L" * 200, slug=slug)
+        Definition.objects.create(container=c, slug=slug, definition="d")
+        self.assertEqual(self.client.get(reverse("container_detail", args=[slug])).status_code, 200)
