@@ -60,7 +60,8 @@ def format_definition(text):
     text = escape(text)
     
     # First, handle bold: /b text /b -> <strong>text</strong>
-    text = re.sub(r'/b\s*([^/]+?)\s*/b', r'<strong>\1</strong>', text)
+    # Tags must be separated from the text by whitespace so "/" inside the text is allowed
+    text = re.sub(r'/b\s+(.+?)\s+/b', r'<strong>\1</strong>', text, flags=re.DOTALL)
     
     # Handle italic/examples: [text] -> <em>text</em>
     text = re.sub(r'\[([^\]]+)\]', r'<em>\1</em>', text)
